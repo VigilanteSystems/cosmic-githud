@@ -756,7 +756,7 @@ impl cosmic::Application for GitHudApp {
                 .unwrap_or_default();
 
             let header = cosmic::widget::header_bar()
-                .title("Git HUD Preferences")
+                .title("GitHUD Preferences")
                 .on_close(Message::CloseSettings)
                 .focused(focused);
 

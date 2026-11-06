@@ -15,13 +15,13 @@ fn main() -> cosmic::iced::Result {
 
     // 1. Process CLI arguments first
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
-        println!("cosmic-applet-git-hud - Git HUD overlay and manager\n");
+        println!("cosmic-applet-githud - GitHUD ambient overlay and manager\n");
         println!("USAGE:");
         println!("    cosmic-applet-git-hud [OPTIONS]\n");
         println!("OPTIONS:");
         println!("    --settings, -s    Open settings window");
         println!("    --toggle-hud      Toggle HUD overlay visibility");
-        println!("    --quit, --stop    Stop running Git HUD instance");
+        println!("    --quit, --stop    Stop running GitHUD instance");
         println!("    --help, -h        Print help information");
         std::process::exit(0);
     }
@@ -32,7 +32,7 @@ fn main() -> cosmic::iced::Result {
     {
         match send_command(IpcCommand::Quit) {
             Ok(_) => {
-                println!("Stopped running Git HUD instance.");
+                println!("Stopped running GitHUD instance.");
                 std::process::exit(0);
             }
             Err(_) => {
@@ -48,7 +48,7 @@ fn main() -> cosmic::iced::Result {
                 std::process::exit(0);
             }
             Err(_) => {
-                eprintln!("Git HUD is not running.");
+                eprintln!("GitHUD is not running.");
                 std::process::exit(1);
             }
         }
@@ -59,7 +59,7 @@ fn main() -> cosmic::iced::Result {
         .any(|arg| arg == "--settings" || arg == "-s" || arg == "--preferences");
 
     // 2. Single-instance enforcement:
-    // If primary socket binds, this process is the sole Git HUD daemon!
+    // If primary socket binds, this process is the sole GitHUD daemon!
     match try_bind_primary() {
         Ok(listener) => {
             let settings = cosmic::app::Settings::default()
@@ -85,7 +85,7 @@ fn main() -> cosmic::iced::Result {
 
             match send_command(cmd) {
                 Ok(_) => {
-                    println!("Forwarded request to running Git HUD instance.");
+                    println!("Forwarded request to running GitHUD instance.");
                     std::process::exit(0);
                 }
                 Err(e) => {
@@ -107,7 +107,7 @@ fn main() -> cosmic::iced::Result {
                             },
                         )
                     } else {
-                        eprintln!("Could not start Git HUD.");
+                        eprintln!("Could not start GitHUD.");
                         std::process::exit(1);
                     }
                 }

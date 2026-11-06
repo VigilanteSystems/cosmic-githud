@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Git HUD
+Name=GitHUD
 GenericName=Git Activity Monitor
 Comment=Ambient Git activity monitor for COSMIC Desktop HUD and Status Area
 Exec=cosmic-applet-git-hud

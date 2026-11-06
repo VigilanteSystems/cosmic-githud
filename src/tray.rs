@@ -33,7 +33,7 @@ impl ksni::Tray for GitHudTray {
     }
 
     fn title(&self) -> String {
-        "Git HUD".into()
+        "GitHUD".into()
     }
 
     fn activate(&mut self, _x: i32, _y: i32) {
@@ -43,7 +43,7 @@ impl ksni::Tray for GitHudTray {
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         vec![
             StandardItem {
-                label: "Git HUD Preferences...".into(),
+                label: "GitHUD Preferences...".into(),
                 activate: Box::new(|_| {
                     let _ = send_command(IpcCommand::ShowSettings);
                 }),
@@ -52,7 +52,7 @@ impl ksni::Tray for GitHudTray {
             .into(),
             MenuItem::Separator,
             StandardItem {
-                label: "Quit Git HUD".into(),
+                label: "Quit GitHUD".into(),
                 icon_name: "application-exit".into(),
                 activate: Box::new(|_| {
                     terminate_all_instances();

@@ -408,7 +408,7 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
 
         let footer = row![
             cosmic::iced::widget::space::horizontal(),
-            button::destructive("Stop Git HUD").on_press(Message::QuitApp),
+            button::destructive("Stop GitHUD").on_press(Message::QuitApp),
         ];
 
         column![subtitle, sections, footer]
@@ -418,7 +418,7 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
     } else {
         let footer = row![
             cosmic::iced::widget::space::horizontal(),
-            button::destructive("Stop Git HUD").on_press(Message::QuitApp),
+            button::destructive("Stop GitHUD").on_press(Message::QuitApp),
         ];
         column![sections, footer]
             .spacing(12)

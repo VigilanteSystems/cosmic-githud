@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="resources/GitHUD_Logo.png" alt="GitHUD Logo" width="1024">
+</p>
+
 # GitHUD (COSMIC Desktop)
 
 > Event-driven, ambient Git activity monitor and launcher designed specifically for the System76 COSMIC desktop environment (Wayland).
@@ -15,15 +19,15 @@ GitHUD operates on the foundational principles of **Calm Computing**: providing 
        |                                            +---------------------+ |
        |                                                                    |
        |                     +-----------------------------+                |
-       |                     |     GitHUD Preferences     |                |
+       |                     |     GitHUD Preferences      |                |
        |                     |  (Floating Centered Window) |                |
        |                     +-----------------------------+                |
        +--------------------------------------------------------------------+
-       | Display 1 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD]|
+       | Display 1 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD] |
        +--------------------------------------------------------------------+
-       | Display 2 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD]|
+       | Display 2 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD] |
        +--------------------------------------------------------------------+
-       | Display 3 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD]|
+       | Display 3 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD] |
        +--------------------------------------------------------------------+
 ```
 
