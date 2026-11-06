@@ -128,11 +128,13 @@ if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" ]]
     echo "==> Installing symbolic PNG icon to ${ICON_DIR} and symbolic/apps..."
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" "${ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.png"
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" "${PREFIX}/share/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.png"
+    install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" "${PREFIX}/share/icons/com.system76.CosmicAppletGitHud-symbolic.png"
 fi
 
 if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" ]]; then
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${PREFIX}/share/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.svg"
+    install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${PREFIX}/share/icons/com.system76.CosmicAppletGitHud-symbolic.svg"
     
     # Also install to Flatpak export icons if present (ensures cosmic-panel sees icon in its XDG_DATA_DIRS)
     FLATPAK_ICON_DIR="${HOME}/.local/share/flatpak/exports/share/icons/hicolor/scalable/apps"
@@ -177,6 +179,26 @@ if [[ -f "${ROOT_DIR}/resources/cosmic-applet-git-hud.service" ]]; then
         systemctl --user enable cosmic-applet-git-hud 2>/dev/null || true
         systemctl --user restart cosmic-applet-git-hud 2>/dev/null || true
     fi
+fi
+
+# Update XDG autostart if present
+AUTOSTART_DIR="${HOME}/.config/autostart"
+if [[ -d "${AUTOSTART_DIR}" ]]; then
+    cat <<EOF > "${AUTOSTART_DIR}/cosmic-applet-git-hud.desktop"
+[Desktop Entry]
+Name=GitHUD
+GenericName=Git Activity Monitor
+Comment=Ambient Git activity monitor for COSMIC Desktop HUD and Status Area
+Exec=cosmic-applet-git-hud --daemon
+Icon=com.system76.CosmicAppletGitHud
+Terminal=false
+Type=Application
+StartupNotify=false
+Categories=Utility;Development;
+Keywords=git;hud;activity;commits;cosmic;status;
+X-GNOME-Autostart-Delay=2
+EOF
+    chmod 644 "${AUTOSTART_DIR}/cosmic-applet-git-hud.desktop"
 fi
 
 # Refresh desktop database and icon caches

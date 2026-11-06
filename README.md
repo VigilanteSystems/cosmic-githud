@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/GitHUD_Logo.png" alt="GitHUD Logo" width="1024">
+  <img src="resources/GitHUD_Logo.png" alt="GitHUD Logo" width="512">
 </p>
 
 # GitHUD (COSMIC Desktop)

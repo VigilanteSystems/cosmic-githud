@@ -929,6 +929,7 @@ name = "cosmic-applet-git-hud"
 version = "0.1.0"
 dependencies = [
  "gix",
+ "image",
  "ksni",
  "libcosmic",
  "notify 6.1.1",

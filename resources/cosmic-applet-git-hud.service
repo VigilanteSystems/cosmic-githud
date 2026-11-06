@@ -1,13 +1,14 @@
 [Unit]
 Description=Git HUD ambient desktop activity monitor
 PartOf=graphical-session.target
-After=graphical-session.target com.system76.CosmicStatusNotifierWatcher.service
+After=graphical-session.target cosmic-session.target com.system76.CosmicStatusNotifierWatcher.service
+Wants=com.system76.CosmicStatusNotifierWatcher.service
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/cosmic-applet-git-hud
+ExecStart=%h/.local/bin/cosmic-applet-git-hud --daemon
 Restart=on-failure
 RestartSec=3
 
 [Install]
-WantedBy=graphical-session.target
+WantedBy=graphical-session.target cosmic-session.target

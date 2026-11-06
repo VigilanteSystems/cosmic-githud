@@ -19,6 +19,7 @@ fn main() -> cosmic::iced::Result {
         println!("USAGE:");
         println!("    cosmic-applet-git-hud [OPTIONS]\n");
         println!("OPTIONS:");
+        println!("    --daemon          Run background daemon (silent if already running)");
         println!("    --settings, -s    Open settings window");
         println!("    --toggle-hud      Toggle HUD overlay visibility");
         println!("    --quit, --stop    Stop running GitHUD instance");
@@ -54,6 +55,7 @@ fn main() -> cosmic::iced::Result {
         }
     }
 
+    let is_daemon_flag = args.iter().any(|arg| arg == "--daemon");
     let is_settings_requested = args
         .iter()
         .any(|arg| arg == "--settings" || arg == "-s" || arg == "--preferences");
@@ -76,6 +78,10 @@ fn main() -> cosmic::iced::Result {
             )
         }
         Err(_) => {
+            if is_daemon_flag {
+                // Secondary daemon launch from autostart or systemd: already running, exit cleanly.
+                std::process::exit(0);
+            }
             // Daemon is already running! Forward request and exit immediately.
             let cmd = if is_settings_requested {
                 IpcCommand::ShowSettings
