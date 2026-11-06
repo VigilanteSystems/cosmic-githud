@@ -54,11 +54,18 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+PANEL_WINGS_FILE="${HOME}/.config/cosmic/com.system76.CosmicPanel.Panel/v1/plugins_wings"
+
 if [[ "$UNINSTALL" == true ]]; then
     echo "==> Uninstalling cosmic-applet-git-hud from ${PREFIX}..."
     rm -f "${BIN_DIR}/cosmic-applet-git-hud"
     rm -f "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
     rm -f "${ICON_DIR}/com.system76.CosmicAppletGitHud.svg"
+    rm -f "${ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
+
+    if [[ -f "${PANEL_WINGS_FILE}" ]]; then
+        sed -i '/"com.system76.CosmicAppletGitHud",/d' "${PANEL_WINGS_FILE}" || true
+    fi
 
     if command -v update-desktop-database >/dev/null 2>&1; then
         update-desktop-database "${APP_DIR}" 2>/dev/null || true
@@ -95,30 +102,51 @@ fi
 echo "==> Installing executable to ${BIN_DIR}/cosmic-applet-git-hud..."
 install -m 755 "${BINARY_PATH}" "${BIN_DIR}/cosmic-applet-git-hud"
 
-# Install icon
+# Install full-color and symbolic icons
 if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.svg" ]]; then
-    echo "==> Installing icon to ${ICON_DIR}..."
+    echo "==> Installing full-color icon to ${ICON_DIR}..."
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.svg" "${ICON_DIR}/com.system76.CosmicAppletGitHud.svg"
 fi
 
-# Install desktop entry
+if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" ]]; then
+    echo "==> Installing symbolic icon to ${ICON_DIR}..."
+    install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
+fi
+
+# Install desktop entry with official COSMIC applet metadata
 echo "==> Installing desktop entry to ${APP_DIR}..."
 cat <<EOF > "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
 [Desktop Entry]
 Name=Git HUD
 GenericName=Git Activity Monitor
-Comment=Ambient Git activity monitor and launcher
+Comment=Ambient Git activity monitor for COSMIC Panel and Desktop HUD
 Exec=${BIN_DIR}/cosmic-applet-git-hud
-Icon=com.system76.CosmicAppletGitHud
+Icon=com.system76.CosmicAppletGitHud-symbolic
 Terminal=false
 Type=Application
-StartupNotify=true
-Categories=Development;Utility;
-Keywords=git;hud;activity;commits;agent;
+StartupNotify=false
+Categories=COSMIC;Development;Utility;
+Keywords=git;hud;activity;commits;agent;COSMIC;Applet;
+X-CosmicApplet=true
+X-CosmicShrinkable=true
+X-HostWaylandDisplay=true
+X-CosmicHoverPopup=Auto
 EOF
 chmod 644 "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
 
-# Refresh desktop database
+# Register in COSMIC Panel right wing if not present
+if [[ -f "${PANEL_WINGS_FILE}" ]]; then
+    if ! grep -q "com.system76.CosmicAppletGitHud" "${PANEL_WINGS_FILE}"; then
+        echo "==> Registering Git HUD into COSMIC Panel right wing..."
+        if grep -q "com.system76.CosmicAppletTime" "${PANEL_WINGS_FILE}"; then
+            sed -i 's/"com.system76.CosmicAppletTime"/"com.system76.CosmicAppletGitHud",\n    "com.system76.CosmicAppletTime"/' "${PANEL_WINGS_FILE}"
+        else
+            sed -i 's/"com.system76.CosmicAppletPower"/"com.system76.CosmicAppletGitHud",\n    "com.system76.CosmicAppletPower"/' "${PANEL_WINGS_FILE}"
+        fi
+    fi
+fi
+
+# Refresh desktop database and icon caches
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "${APP_DIR}" 2>/dev/null || true
 fi
@@ -128,4 +156,4 @@ fi
 
 echo "==> Installation complete!"
 echo "    Executable: ${BIN_DIR}/cosmic-applet-git-hud"
-echo "    App Launcher: Search 'Git HUD' in your COSMIC App Library (Super key)"
+echo "    COSMIC Panel Applet: registered in taskbar next to Weather and Time."

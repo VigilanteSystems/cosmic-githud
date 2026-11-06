@@ -467,7 +467,7 @@ impl cosmic::Application for GitHudApp {
         let icon_btn = self
             .core
             .applet
-            .icon_button("vcs-branch-symbolic")
+            .icon_button("com.system76.CosmicAppletGitHud-symbolic")
             .on_press_with_rectangle(move |offset, bounds| {
                 if let Some(id) = have_popup {
                     Message::Surface(destroy_popup(id))
