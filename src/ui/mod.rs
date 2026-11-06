@@ -17,8 +17,10 @@ use cosmic::iced::runtime::platform_specific::wayland::layer_surface::{
 };
 use cosmic::iced::runtime::platform_specific::wayland::CornerRadius;
 use cosmic::iced::window::Id;
-use cosmic::iced::Length;
-use cosmic::surface::action::{app_layer_shell, destroy_layer_shell, LiveSettings};
+use cosmic::iced::Rectangle;
+use cosmic::surface::action::{
+    app_layer_shell, app_popup, destroy_layer_shell, destroy_popup, LiveSettings,
+};
 use cosmic::ApplicationExt;
 use cosmic::Element;
 
@@ -487,37 +489,11 @@ impl cosmic::Application for GitHudApp {
                 }
             }
             Message::Ipc(cmd) => match cmd {
-                IpcCommand::ShowSettings => {
-                    if let Some(id) = self.settings_window_id {
-                        return cosmic::iced::window::gain_focus(id);
-                    }
-                    let (new_id, open_task) =
-                        cosmic::iced::window::open(cosmic::iced::window::Settings {
-                            size: cosmic::iced::Size::new(760.0, 800.0),
-                            exit_on_close_request: false,
-                            decorations: false,
-                            ..Default::default()
-                        });
-                    self.settings_window_id = Some(new_id);
-                    let title_task =
-                        self.set_window_title("Git HUD Preferences".to_string(), new_id);
-                    return cosmic::task::batch([open_task.discard(), title_task]);
-                }
+                IpcCommand::ShowSettings => {}
                 IpcCommand::ToggleSettings => {
-                    if let Some(id) = self.settings_window_id.take() {
-                        return cosmic::iced::window::close(id);
+                    if let Some(id) = self.popup_id.take() {
+                        return cosmic::task::message(cosmic::Action::Surface(destroy_popup(id)));
                     }
-                    let (new_id, open_task) =
-                        cosmic::iced::window::open(cosmic::iced::window::Settings {
-                            size: cosmic::iced::Size::new(760.0, 800.0),
-                            exit_on_close_request: false,
-                            decorations: false,
-                            ..Default::default()
-                        });
-                    self.settings_window_id = Some(new_id);
-                    let title_task =
-                        self.set_window_title("Git HUD Preferences".to_string(), new_id);
-                    return cosmic::task::batch([open_task.discard(), title_task]);
                 }
                 IpcCommand::ToggleHud => {
                     if let Some(old_id) = self.hud_surface_id.take() {
@@ -541,16 +517,50 @@ impl cosmic::Application for GitHudApp {
     }
 
     fn view(&self) -> Element<'_, Message> {
+        let have_popup = self.popup_id;
+
         let icon_btn = self
             .core
             .applet
             .icon_button("com.system76.CosmicAppletGitHud-symbolic")
-            .on_press(Message::Ipc(IpcCommand::ToggleSettings));
+            .on_press_with_rectangle(move |offset, bounds| {
+                if let Some(id) = have_popup {
+                    Message::Surface(destroy_popup(id))
+                } else {
+                    Message::Surface(app_popup::<GitHudApp>(
+                        |_| Default::default(),
+                        move |state: &mut GitHudApp| {
+                            let new_id = Id::unique();
+                            state.popup_id = Some(new_id);
+                            let mut popup_settings = state.core.applet.get_popup_settings(
+                                state.core.main_window_id().unwrap(),
+                                new_id,
+                                None,
+                                None,
+                                None,
+                            );
+                            popup_settings.positioner.anchor_rect = Rectangle {
+                                x: (bounds.x - offset.x) as i32,
+                                y: (bounds.y - offset.y) as i32,
+                                width: bounds.width as i32,
+                                height: bounds.height as i32,
+                            };
+                            popup_settings.positioner.size_limits = cosmic::iced::Limits::NONE
+                                .min_width(360.0)
+                                .max_width(480.0)
+                                .min_height(100.0)
+                                .max_height(750.0);
+                            popup_settings
+                        },
+                        Some(Box::new(|state: &GitHudApp| popup_view::view_popup(state))),
+                    ))
+                }
+            });
 
         Element::from(self.core.applet.applet_tooltip::<Message>(
             Element::from(icon_btn),
-            "Git HUD Preferences",
-            self.settings_window_id.is_some(),
+            "Git HUD",
+            self.popup_id.is_some(),
             Message::Surface,
             None,
         ))
@@ -559,25 +569,6 @@ impl cosmic::Application for GitHudApp {
     fn view_window(&self, id: window::Id) -> Element<'_, Message> {
         if Some(id) == self.hud_surface_id {
             hud_view::view_hud(self)
-        } else if Some(id) == self.settings_window_id || self.core.main_window_id() == Some(id) {
-            let close_btn = cosmic::widget::button::icon(cosmic::widget::icon::from_name(
-                "window-close-symbolic",
-            ))
-            .class(cosmic::theme::Button::HeaderBar)
-            .on_press(Message::PopupClosed(id));
-
-            let header = cosmic::widget::header_bar()
-                .title("Git HUD Preferences")
-                .end(close_btn);
-
-            cosmic::widget::container(cosmic::widget::column![
-                header,
-                popup_view::view_settings_window(self)
-            ])
-            .class(cosmic::theme::Container::WindowBackground)
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .into()
         } else {
             cosmic::widget::text("").into()
         }

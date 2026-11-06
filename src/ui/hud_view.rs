@@ -136,42 +136,25 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     .unwrap_or_else(|| "[Dev]".to_string());
 
                 let mut summary_clean = commit.summary.clone();
-                if summary_clean.len() > 32 {
-                    summary_clean.truncate(29);
+                if summary_clean.len() > 36 {
+                    summary_clean.truncate(33);
                     summary_clean.push_str("...");
                 }
 
                 let bubble_content = row![
                     text(status_dot).size(11),
-                    text(&repo.name).size(11).font(cosmic::font::semibold()),
                     text(short_hash).size(10),
-                    text(agent_str).size(10),
+                    text(agent_str).size(11),
                     text(summary_clean).size(11),
                     text(format_recency(elapsed)).size(10),
                 ]
-                .spacing(8)
-                .align_y(cosmic::iced::Alignment::Center);
+                .spacing(6);
 
-                let bubble_container = container(bubble_content)
-                    .class(cosmic::theme::Container::Card)
-                    .padding(if is_fresh { [6, 12] } else { [4, 10] });
+                let bubble_container =
+                    container(bubble_content).padding(if is_fresh { 6 } else { 3 });
 
                 hud_column = hud_column.push(bubble_container);
             }
-        } else {
-            let bubble_content = row![
-                text(status_dot).size(11),
-                text(&repo.name).size(11).font(cosmic::font::semibold()),
-                text("Scanning git history...").size(11),
-            ]
-            .spacing(8)
-            .align_y(cosmic::iced::Alignment::Center);
-
-            let bubble_container = container(bubble_content)
-                .class(cosmic::theme::Container::Card)
-                .padding([4, 10]);
-
-            hud_column = hud_column.push(bubble_container);
         }
     }
 

@@ -232,7 +232,7 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
         ];
         column![sections, footer]
             .spacing(12)
-            .width(Length::Fixed(460.0))
+            .width(Length::Fixed(440.0))
             .into()
     }
 }
@@ -246,5 +246,6 @@ pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
 /// Render applet popup when triggered from panel tray.
 pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
     let content = build_settings_content(app, false);
-    Element::from(app.core.applet.popup_container(content)).map(cosmic::Action::App)
+    let scroll = scrollable(content).height(Length::Shrink);
+    Element::from(app.core.applet.popup_container(scroll)).map(cosmic::Action::App)
 }
