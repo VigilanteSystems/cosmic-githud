@@ -68,7 +68,7 @@ pub fn format_recency(elapsed_secs: u64) -> String {
 /// Render the stacked desktop HUD view containing all enabled repositories.
 pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
     let now = Instant::now();
-    let mut hud_column = column![].spacing(12).padding(12);
+    let mut hud_column = column![].spacing(8).padding(8);
 
     let mut any_visible = false;
 
@@ -84,24 +84,14 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
         let layout = app.repos_data.get(&repo.path);
         let is_dirty = layout.is_some_and(|l| l.has_uncommitted_changes);
 
-        // Status indicator dot
-        let (status_dot, status_label) = if is_fresh {
-            ("●", "[AGENT COMMITTING]")
+        // Status indicator dot (cyan pulse on fresh, amber on dirty, dim on quiet)
+        let status_dot = if is_fresh {
+            "●"
         } else if is_dirty {
-            ("●", "[UNCOMMITTED]")
+            "●"
         } else {
-            ("○", "[QUIET]")
+            "○"
         };
-
-        let status_row = row![
-            text(status_dot).size(12),
-            text(repo.name.clone()).size(13),
-            text(status_label).size(10),
-            text(format!("({})", format_recency(elapsed))).size(10),
-        ]
-        .spacing(6);
-
-        let mut repo_card = column![status_row].spacing(4);
 
         if let Some(l) = layout {
             if let Some(head_node) = l.nodes.first() {
@@ -125,24 +115,24 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                 }
 
                 let bubble_content = row![
-                    text(short_hash).size(11),
+                    text(status_dot).size(11),
+                    text(short_hash).size(10),
                     text(agent_str).size(11),
                     text(summary_clean).size(11),
+                    text(format_recency(elapsed)).size(10),
                 ]
                 .spacing(6);
 
                 let bubble_container =
-                    container(bubble_content).padding(if is_fresh { 6 } else { 2 });
+                    container(bubble_content).padding(if is_fresh { 6 } else { 3 });
 
-                repo_card = repo_card.push(bubble_container);
+                hud_column = hud_column.push(bubble_container);
             }
         }
-
-        hud_column = hud_column.push(container(repo_card).padding(4));
     }
 
     if !any_visible {
-        hud_column = hud_column.push(text("Git HUD: No active repos configured for HUD").size(12));
+        return container(column![]).into();
     }
 
     container(hud_column).width(Length::Fixed(420.0)).into()

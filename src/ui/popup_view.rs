@@ -1,4 +1,4 @@
-//! Applet popup: repository management and recent commit deep-dive.
+//! Applet popup & desktop application settings interface.
 
 #![forbid(unsafe_code)]
 
@@ -12,7 +12,7 @@ use crate::model::HudPosition;
 use crate::ui::graph_canvas::view_graph;
 use crate::ui::{GitHudApp, Message};
 
-pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
+pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
     let mut repo_list = list_column();
 
     if app.config.repos.is_empty() {
@@ -156,7 +156,7 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
         column![text("External Git Client Command:").size(12), client_input,].spacing(4);
 
     let full_content = column![
-        container(text("Git HUD - Watched Repositories").size(14)).padding(4),
+        container(text("Watched Repositories").size(14)).padding(4),
         add_repo_btn,
         repo_list,
         container(commit_view).padding(4),
@@ -166,5 +166,17 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
     .spacing(8)
     .width(Length::Fixed(420.0));
 
-    Element::from(app.core.applet.popup_container(full_content)).map(cosmic::Action::App)
+    full_content.into()
+}
+
+/// Render full desktop application window content when launched standalone.
+pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
+    let content = build_settings_content(app);
+    container(content).padding(16).into()
+}
+
+/// Render applet popup when triggered from panel tray.
+pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
+    let content = build_settings_content(app);
+    Element::from(app.core.applet.popup_container(content)).map(cosmic::Action::App)
 }

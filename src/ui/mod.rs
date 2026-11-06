@@ -379,10 +379,7 @@ impl cosmic::Application for GitHudApp {
 
     fn view(&self) -> Element<'_, Message> {
         if self.core.app_type() == cosmic::core::AppType::Window {
-            return popup_view::view_popup(self).map(|action| match action {
-                cosmic::Action::App(msg) => msg,
-                _ => Message::PopupClosed(Id::unique()),
-            });
+            return popup_view::view_settings_window(self);
         }
 
         let have_popup = self.popup_id;
