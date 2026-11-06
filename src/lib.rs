@@ -10,4 +10,5 @@ pub mod git_backend;
 pub mod ipc;
 pub mod launcher;
 pub mod model;
+pub mod tray;
 pub mod ui;

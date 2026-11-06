@@ -6,18 +6,9 @@
 #![forbid(unsafe_code)]
 
 use cosmic_applet_git_hud::ipc::{
-    send_command, send_settings_command, try_bind_primary, try_bind_settings, IpcCommand,
+    cleanup_socket, send_command, try_bind_primary, IpcCommand,
 };
 use cosmic_applet_git_hud::ui::{terminate_all_instances, AppFlags, GitHudApp};
-
-/// Checks if this process was spawned by `cosmic-panel` as a panel plugin.
-fn is_spawned_by_cosmic_panel() -> bool {
-    let ppid = std::os::unix::process::parent_id();
-    if let Ok(comm) = std::fs::read_to_string(format!("/proc/{ppid}/comm")) {
-        return comm.trim() == "cosmic-panel";
-    }
-    false
-}
 
 fn main() -> cosmic::iced::Result {
     let args: Vec<String> = std::env::args().collect();
@@ -28,10 +19,9 @@ fn main() -> cosmic::iced::Result {
         println!("USAGE:");
         println!("    cosmic-applet-git-hud [OPTIONS]\n");
         println!("OPTIONS:");
-        println!("    --settings, -s    Open settings window (default if running)");
+        println!("    --settings, -s    Open settings window");
         println!("    --toggle-hud      Toggle HUD overlay visibility");
         println!("    --quit, --stop    Stop running Git HUD instance");
-        println!("    --applet          Force running as COSMIC panel applet");
         println!("    --help, -h        Print help information");
         std::process::exit(0);
     }
@@ -64,56 +54,64 @@ fn main() -> cosmic::iced::Result {
         }
     }
 
-    // 2. Settings window launch (explicit or fallback)
     let is_settings_requested = args
         .iter()
         .any(|arg| arg == "--settings" || arg == "-s" || arg == "--preferences");
 
-    // 3. Determine if running as COSMIC panel applet
-    let is_applet = !is_settings_requested
-        && (args.iter().any(|arg| arg == "--applet")
-            || (std::env::var("WAYLAND_SOCKET").is_ok()
-                && std::env::var("X_PRIVILEGED_WAYLAND_SOCKET").is_ok())
-            || is_spawned_by_cosmic_panel());
+    // 2. Single-instance enforcement:
+    // If primary socket binds, this process is the sole Git HUD daemon!
+    match try_bind_primary() {
+        Ok(listener) => {
+            let settings = cosmic::app::Settings::default()
+                .exit_on_close(false)
+                .is_daemon(true)
+                .no_main_window(true);
 
-    if is_applet {
-        let (listener, is_primary) = match try_bind_primary() {
-            Ok(l) => (Some(l), true),
-            Err(_) => (None, false),
-        };
-        return cosmic::applet::run::<GitHudApp>(AppFlags {
-            listener,
-            is_primary,
-            is_settings_window: false,
-        });
-    }
-
-    // 4. Run standalone Settings Window
-    // First, check if a settings window is already running. If so, focus it and exit!
-    if send_settings_command(IpcCommand::ShowSettings).is_ok() {
-        println!("Git HUD Preferences window is already open. Brought to focus.");
-        std::process::exit(0);
-    }
-
-    let settings_listener = match try_bind_settings() {
-        Ok(l) => l,
-        Err(e) => {
-            eprintln!("Failed to bind settings socket: {e}");
-            std::process::exit(1);
+            cosmic::app::run::<GitHudApp>(
+                settings,
+                AppFlags {
+                    listener: Some(listener),
+                    open_settings_on_start: is_settings_requested,
+                },
+            )
         }
-    };
+        Err(_) => {
+            // Daemon is already running! Forward request and exit immediately.
+            let cmd = if is_settings_requested {
+                IpcCommand::ShowSettings
+            } else {
+                IpcCommand::ToggleSettings
+            };
 
-    let settings = cosmic::app::Settings::default()
-        .exit_on_close(true)
-        .is_daemon(false)
-        .size(cosmic::iced::Size::new(680.0, 720.0));
+            match send_command(cmd) {
+                Ok(_) => {
+                    println!("Forwarded request to running Git HUD instance.");
+                    std::process::exit(0);
+                }
+                Err(e) => {
+                    eprintln!("Failed to connect to existing instance: {e}. Cleaning up stale socket...");
+                    cleanup_socket();
 
-    cosmic::app::run::<GitHudApp>(
-        settings,
-        AppFlags {
-            listener: Some(settings_listener),
-            is_primary: false,
-            is_settings_window: true,
-        },
-    )
+                    // Retry once after clearing stale socket
+                    if let Ok(listener) = try_bind_primary() {
+                        let settings = cosmic::app::Settings::default()
+                            .exit_on_close(false)
+                            .is_daemon(true)
+                            .no_main_window(true);
+
+                        cosmic::app::run::<GitHudApp>(
+                            settings,
+                            AppFlags {
+                                listener: Some(listener),
+                                open_settings_on_start: is_settings_requested,
+                            },
+                        )
+                    } else {
+                        eprintln!("Could not start Git HUD.");
+                        std::process::exit(1);
+                    }
+                }
+            }
+        }
+    }
 }

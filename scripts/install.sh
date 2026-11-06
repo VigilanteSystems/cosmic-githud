@@ -126,49 +126,36 @@ if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" ]]
 fi
 
 # Install desktop entries:
-# 1. Panel Applet entry (com.system76.CosmicAppletGitHud.desktop)
-echo "==> Installing COSMIC Panel applet metadata to ${APP_DIR}..."
-cat <<EOF > "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
-[Desktop Entry]
-Name=Git HUD
-GenericName=Git Activity Monitor
-Comment=Ambient Git activity monitor for COSMIC Panel and Desktop HUD
-Exec=${BIN_DIR}/cosmic-applet-git-hud --applet
-Icon=com.system76.CosmicAppletGitHud-symbolic
-Terminal=false
-Type=Application
-StartupNotify=false
-Categories=COSMIC;
-Keywords=git;hud;activity;commits;agent;COSMIC;Applet;
-NoDisplay=true
-X-CosmicApplet=true
-X-CosmicShrinkable=true
-X-HostWaylandDisplay=true
-X-CosmicHoverPopup=Auto
-EOF
-chmod 644 "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
+# Desktop application entry for launcher and autostart
+echo "==> Installing application desktop entry to ${APP_DIR}..."
+install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.desktop" "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
 
-# Mirror panel applet entry into Flatpak exports share if present (cosmic-panel searches XDG_DATA_DIRS)
+# Mirror application entry into Flatpak exports share if present
 FLATPAK_APP_DIR="${HOME}/.local/share/flatpak/exports/share/applications"
 if [[ -d "${FLATPAK_APP_DIR}" ]]; then
-    install -m 644 "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop" "${FLATPAK_APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
+    install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.desktop" "${FLATPAK_APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
 fi
 
-# Clean up legacy standalone settings launcher if present (Git HUD is a pure panel applet)
+# Clean up legacy standalone settings launcher if present
 rm -f "${APP_DIR}/com.system76.CosmicAppletGitHud.Settings.desktop"
 if [[ -d "${FLATPAK_APP_DIR}" ]]; then
     rm -f "${FLATPAK_APP_DIR}/com.system76.CosmicAppletGitHud.Settings.desktop"
 fi
 
-# Register in COSMIC Panel right wing if not present
+# Ensure Git HUD is NOT embedded directly into COSMIC Panel wings (SNI status area handles tray icon)
 if [[ -f "${PANEL_WINGS_FILE}" ]]; then
-    if ! grep -q "com.system76.CosmicAppletGitHud" "${PANEL_WINGS_FILE}"; then
-        echo "==> Registering Git HUD into COSMIC Panel right wing..."
-        if grep -q "com.system76.CosmicAppletTime" "${PANEL_WINGS_FILE}"; then
-            sed -i 's/"com.system76.CosmicAppletTime"/"com.system76.CosmicAppletGitHud",\n    "com.system76.CosmicAppletTime"/' "${PANEL_WINGS_FILE}"
-        else
-            sed -i 's/"com.system76.CosmicAppletPower"/"com.system76.CosmicAppletGitHud",\n    "com.system76.CosmicAppletPower"/' "${PANEL_WINGS_FILE}"
-        fi
+    sed -i '/"com.system76.CosmicAppletGitHud",/d' "${PANEL_WINGS_FILE}" || true
+fi
+
+# Install systemd user service if systemctl is available
+USER_SYSTEMD_DIR="${HOME}/.config/systemd/user"
+if [[ -f "${ROOT_DIR}/resources/cosmic-applet-git-hud.service" ]]; then
+    mkdir -p "${USER_SYSTEMD_DIR}"
+    install -m 644 "${ROOT_DIR}/resources/cosmic-applet-git-hud.service" "${USER_SYSTEMD_DIR}/cosmic-applet-git-hud.service"
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --user daemon-reload 2>/dev/null || true
+        systemctl --user enable cosmic-applet-git-hud 2>/dev/null || true
+        systemctl --user restart cosmic-applet-git-hud 2>/dev/null || true
     fi
 fi
 
@@ -182,4 +169,4 @@ fi
 
 echo "==> Installation complete!"
 echo "    Executable: ${BIN_DIR}/cosmic-applet-git-hud"
-echo "    COSMIC Panel Applet: registered in taskbar next to Weather and Time."
+echo "    Systemd service: cosmic-applet-git-hud.service (running via StatusNotifierItem on all monitors)"

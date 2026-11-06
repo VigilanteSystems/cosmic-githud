@@ -1,16 +1,11 @@
 [Desktop Entry]
 Name=Git HUD
 GenericName=Git Activity Monitor
-Comment=Ambient Git activity monitor for COSMIC Panel and Desktop HUD
-Exec=cosmic-applet-git-hud --applet
-Icon=com.system76.CosmicAppletGitHud-symbolic
+Comment=Ambient Git activity monitor for COSMIC Desktop HUD and Status Area
+Exec=cosmic-applet-git-hud
+Icon=com.system76.CosmicAppletGitHud
 Terminal=false
 Type=Application
 StartupNotify=false
-Categories=COSMIC;
-Keywords=git;hud;activity;commits;agent;COSMIC;Applet;
-NoDisplay=true
-X-CosmicApplet=true
-X-CosmicShrinkable=true
-X-HostWaylandDisplay=true
-X-CosmicHoverPopup=Auto
+Categories=Utility;Development;
+Keywords=git;hud;activity;commits;cosmic;status;
