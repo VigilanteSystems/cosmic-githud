@@ -60,6 +60,7 @@ pub enum Message {
     SetGitClientCandidate(String),
     ClearClientError,
     LaunchExternalClient(PathBuf),
+    QuitApp,
 }
 
 /// Map [`HudPosition`] enum to Wayland layer-shell anchor and screen margins.
@@ -255,8 +256,41 @@ impl cosmic::Application for GitHudApp {
                 },
             ));
 
+        let (signal_tx, signal_rx) = tokio::sync::mpsc::channel::<()>(1);
+        tokio::spawn(async move {
+            use tokio::signal::unix::{signal, SignalKind};
+            let mut sigterm = signal(SignalKind::terminate()).ok();
+            let mut sigint = signal(SignalKind::interrupt()).ok();
+            tokio::select! {
+                () = async {
+                    if let Some(term) = &mut sigterm {
+                        let _ = term.recv().await;
+                    } else {
+                        std::future::pending::<()>().await;
+                    }
+                } => {},
+                () = async {
+                    if let Some(int) = &mut sigint {
+                        let _ = int.recv().await;
+                    } else {
+                        std::future::pending::<()>().await;
+                    }
+                } => {},
+            }
+            let _ = signal_tx.send(()).await;
+        });
+
+        let signal_task: Task<Message> =
+            cosmic::task::stream(cosmic::iced::futures::stream::unfold(
+                signal_rx,
+                |mut rx: tokio::sync::mpsc::Receiver<()>| async move {
+                    rx.recv().await?;
+                    Some((Message::QuitApp, rx))
+                },
+            ));
+
         let hud_task = create_hud_surface_task();
-        let combined_task = cosmic::task::batch([stream_task, hud_task]);
+        let combined_task = cosmic::task::batch([stream_task, signal_task, hud_task]);
 
         (app, combined_task)
     }
@@ -406,6 +440,15 @@ impl cosmic::Application for GitHudApp {
                         self.client_error = Some(err);
                     }
                 }
+            }
+            Message::QuitApp => {
+                let exit_task: Task<Message> = cosmic::iced::exit();
+                if let Some(old_id) = self.hud_surface_id.take() {
+                    let destroy_task: Task<Message> =
+                        cosmic::task::message(cosmic::Action::Surface(destroy_layer_shell(old_id)));
+                    return cosmic::task::batch([destroy_task, exit_task]);
+                }
+                return exit_task;
             }
         }
         Task::none()
