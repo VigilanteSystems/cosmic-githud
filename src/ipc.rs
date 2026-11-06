@@ -17,6 +17,7 @@ pub enum IpcCommand {
     ToggleHud,
     Quit,
     Ping,
+    ReloadConfig,
 }
 
 impl fmt::Display for IpcCommand {
@@ -27,6 +28,7 @@ impl fmt::Display for IpcCommand {
             Self::ToggleHud => write!(f, "TOGGLE_HUD"),
             Self::Quit => write!(f, "QUIT"),
             Self::Ping => write!(f, "PING"),
+            Self::ReloadConfig => write!(f, "RELOAD_CONFIG"),
         }
     }
 }
@@ -41,6 +43,7 @@ impl std::str::FromStr for IpcCommand {
             "TOGGLE_HUD" => Ok(Self::ToggleHud),
             "QUIT" => Ok(Self::Quit),
             "PING" => Ok(Self::Ping),
+            "RELOAD_CONFIG" => Ok(Self::ReloadConfig),
             other => Err(format!("Unknown IPC command: {other}")),
         }
     }
@@ -141,6 +144,65 @@ pub fn cleanup_socket() {
     let _ = std::fs::remove_file(path);
 }
 
+/// Computes the path for the dedicated settings window Unix domain socket.
+#[must_use]
+pub fn settings_socket_path() -> PathBuf {
+    if let Ok(runtime_dir) = std::env::var("XDG_RUNTIME_DIR") {
+        PathBuf::from(runtime_dir).join("cosmic-applet-git-hud-settings.sock")
+    } else {
+        std::env::temp_dir().join("cosmic-applet-git-hud-settings.sock")
+    }
+}
+
+/// Send a command to an already running settings window.
+///
+/// # Errors
+/// Returns [`std::io::Error`] if the settings socket cannot be connected to or written to.
+pub fn send_settings_command(cmd: IpcCommand) -> Result<String, std::io::Error> {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+    use std::time::Duration;
+
+    let path = settings_socket_path();
+    let mut stream = UnixStream::connect(&path)?;
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+
+    writeln!(stream, "{cmd}")?;
+    stream.flush()?;
+
+    let mut reader = BufReader::new(stream);
+    let mut response = String::new();
+    reader.read_line(&mut response)?;
+    Ok(response.trim().to_string())
+}
+
+/// Attempts to bind the settings socket to become the active settings window.
+///
+/// # Errors
+/// Returns [`std::io::Error`] if an active settings window is already running or binding fails.
+pub fn try_bind_settings() -> Result<std::os::unix::net::UnixListener, std::io::Error> {
+    let path = settings_socket_path();
+    match std::os::unix::net::UnixStream::connect(&path) {
+        Ok(_) => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::AddrInUse,
+                "Settings window already running",
+            ));
+        }
+        Err(_) => {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+    std::os::unix::net::UnixListener::bind(&path)
+}
+
+/// Removes the settings socket file from disk on shutdown.
+pub fn cleanup_settings_socket() {
+    let path = settings_socket_path();
+    let _ = std::fs::remove_file(path);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,6 +215,7 @@ mod tests {
             IpcCommand::ToggleHud,
             IpcCommand::Quit,
             IpcCommand::Ping,
+            IpcCommand::ReloadConfig,
         ];
 
         for cmd in commands {

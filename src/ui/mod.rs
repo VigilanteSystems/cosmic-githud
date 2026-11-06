@@ -24,20 +24,33 @@ use cosmic::Element;
 use crate::config::{load_config, save_config, APP_ID};
 use crate::git_backend::watcher::RepoWatcher;
 use crate::git_backend::{spawn_repo_pipeline, RepoUpdate};
-use crate::ipc::{cleanup_socket, spawn_ipc_listener, IpcCommand};
+use crate::ipc::{
+    cleanup_settings_socket, cleanup_socket, send_command, spawn_ipc_listener, IpcCommand,
+};
 use crate::model::{DagLayout, GitHudConfig, HudPosition, WatchedRepo};
 
 pub mod graph_canvas;
 pub mod hud_view;
 pub mod popup_view;
 
-/// Terminate all running Git HUD instances and clear IPC socket.
+/// Terminate all running Git HUD instances and clear IPC sockets.
 pub fn terminate_all_instances() {
     cleanup_socket();
+    cleanup_settings_socket();
     let _ = std::process::Command::new("pkill")
-        .args(["-TERM", "-x", "cosmic-applet-git-hud"])
+        .args(["-TERM", "-f", "cosmic-applet-git-hud"])
         .status();
     std::process::exit(0);
+}
+
+/// Spawns the standalone preferences window on the desktop compositor.
+pub fn open_or_focus_settings() {
+    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("cosmic-applet-git-hud"));
+    let _ = std::process::Command::new(exe)
+        .arg("--settings")
+        .env_remove("WAYLAND_SOCKET")
+        .env_remove("X_PRIVILEGED_WAYLAND_SOCKET")
+        .spawn();
 }
 
 /// Initialization flags passed from `main` to `Application::init`.
@@ -45,13 +58,14 @@ pub fn terminate_all_instances() {
 pub struct AppFlags {
     pub listener: Option<std::os::unix::net::UnixListener>,
     pub is_primary: bool,
+    pub is_settings_window: bool,
 }
 
 pub struct GitHudApp {
     pub core: Core,
     pub popup_id: Option<Id>,
     pub hud_surface_id: Option<Id>,
-    pub settings_window_id: Option<Id>,
+    pub is_settings_window: bool,
     pub config: GitHudConfig,
     pub repos_data: HashMap<PathBuf, DagLayout>,
     pub last_activity: HashMap<PathBuf, Instant>,
@@ -64,6 +78,8 @@ pub struct GitHudApp {
 #[derive(Clone, Debug)]
 pub enum Message {
     PopupClosed(Id),
+    CloseSettings,
+    OpenSettingsWindow,
     Surface(cosmic::surface::Action<Message>),
     RepoUpdated(RepoUpdate),
     ToggleHud(usize, bool),
@@ -251,11 +267,13 @@ impl cosmic::Application for GitHudApp {
 
         let (update_tx, update_rx) = tokio::sync::mpsc::channel::<RepoUpdate>(32);
 
+        let is_settings = flags.is_settings_window;
+
         let mut app = GitHudApp {
             core,
             popup_id: None,
             hud_surface_id: None,
-            settings_window_id: None,
+            is_settings_window: is_settings,
             config,
             repos_data: HashMap::new(),
             last_activity: HashMap::new(),
@@ -332,7 +350,7 @@ impl cosmic::Application for GitHudApp {
                 },
             ));
 
-        let hud_task = if flags.is_primary {
+        let hud_task = if flags.is_primary && !is_settings {
             create_hud_surface_task()
         } else {
             Task::none()
@@ -343,18 +361,27 @@ impl cosmic::Application for GitHudApp {
     }
 
     fn on_close_requested(&self, id: window::Id) -> Option<Message> {
+        if self.is_settings_window {
+            cleanup_settings_socket();
+            std::process::exit(0);
+        }
         Some(Message::PopupClosed(id))
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
+            Message::CloseSettings => {
+                if self.is_settings_window {
+                    cleanup_settings_socket();
+                    std::process::exit(0);
+                }
+            }
+            Message::OpenSettingsWindow => {
+                open_or_focus_settings();
+            }
             Message::PopupClosed(id) => {
                 if self.popup_id == Some(id) {
                     self.popup_id = None;
-                }
-                if self.settings_window_id == Some(id) {
-                    self.settings_window_id = None;
-                    return cosmic::iced::window::close(id);
                 }
             }
             Message::Surface(action) => {
@@ -369,6 +396,9 @@ impl cosmic::Application for GitHudApp {
                 if let Some(repo) = self.config.repos.get_mut(idx) {
                     repo.show_on_hud = enabled;
                     let _ = save_config(&self.config);
+                    if self.is_settings_window {
+                        let _ = send_command(IpcCommand::ReloadConfig);
+                    }
                 }
             }
             Message::SelectRepo(idx) => {
@@ -398,6 +428,9 @@ impl cosmic::Application for GitHudApp {
                         show_on_hud: true,
                     });
                     let _ = save_config(&self.config);
+                    if self.is_settings_window {
+                        let _ = send_command(IpcCommand::ReloadConfig);
+                    }
 
                     if let Ok(watcher) = spawn_repo_pipeline(
                         path,
@@ -412,7 +445,9 @@ impl cosmic::Application for GitHudApp {
             Message::SetHudPosition(pos) => {
                 self.config.position = pos;
                 let _ = save_config(&self.config);
-                if let Some(old_id) = self.hud_surface_id.take() {
+                if self.is_settings_window {
+                    let _ = send_command(IpcCommand::ReloadConfig);
+                } else if let Some(old_id) = self.hud_surface_id.take() {
                     let destroy_task =
                         cosmic::task::message(cosmic::Action::Surface(destroy_layer_shell(old_id)));
                     let create_task = create_hud_surface_task();
@@ -427,11 +462,17 @@ impl cosmic::Application for GitHudApp {
                     Some(trimmed.to_string())
                 };
                 let _ = save_config(&self.config);
+                if self.is_settings_window {
+                    let _ = send_command(IpcCommand::ReloadConfig);
+                }
                 self.client_error = None;
             }
             Message::SetGitClientCandidate(cmd) => {
                 self.config.git_client_cmd = Some(cmd);
                 let _ = save_config(&self.config);
+                if self.is_settings_window {
+                    let _ = send_command(IpcCommand::ReloadConfig);
+                }
                 self.client_error = None;
             }
             Message::ClearClientError => {
@@ -450,6 +491,9 @@ impl cosmic::Application for GitHudApp {
                         show_on_hud: true,
                     });
                     let _ = save_config(&self.config);
+                    if self.is_settings_window {
+                        let _ = send_command(IpcCommand::ReloadConfig);
+                    }
 
                     if let Ok(watcher) = spawn_repo_pipeline(
                         path,
@@ -469,6 +513,9 @@ impl cosmic::Application for GitHudApp {
                         self.watchers.remove(idx);
                     }
                     let _ = save_config(&self.config);
+                    if self.is_settings_window {
+                        let _ = send_command(IpcCommand::ReloadConfig);
+                    }
                     if self.active_repo_idx >= self.config.repos.len()
                         && !self.config.repos.is_empty()
                     {
@@ -490,49 +537,45 @@ impl cosmic::Application for GitHudApp {
                 }
             }
             Message::Ipc(cmd) => match cmd {
-                IpcCommand::ShowSettings => {
-                    if let Some(id) = self.settings_window_id {
-                        return cosmic::iced::window::gain_focus(id);
+                IpcCommand::ShowSettings | IpcCommand::ToggleSettings => {
+                    if self.is_settings_window {
+                        if let Some(id) = self.core.main_window_id() {
+                            return cosmic::iced::window::gain_focus(id);
+                        }
+                    } else {
+                        open_or_focus_settings();
                     }
-                    let (new_id, open_task) =
-                        cosmic::iced::window::open(cosmic::iced::window::Settings {
-                            size: cosmic::iced::Size::new(680.0, 720.0),
-                            position: cosmic::iced::window::Position::Centered,
-                            exit_on_close_request: false,
-                            decorations: false,
-                            resizable: true,
-                            ..Default::default()
-                        });
-                    self.settings_window_id = Some(new_id);
-                    let title_task =
-                        self.set_window_title("Git HUD Preferences".to_string(), new_id);
-                    return cosmic::task::batch([open_task.discard(), title_task]);
-                }
-                IpcCommand::ToggleSettings => {
-                    if let Some(id) = self.settings_window_id.take() {
-                        return cosmic::iced::window::close(id);
-                    }
-                    let (new_id, open_task) =
-                        cosmic::iced::window::open(cosmic::iced::window::Settings {
-                            size: cosmic::iced::Size::new(680.0, 720.0),
-                            position: cosmic::iced::window::Position::Centered,
-                            exit_on_close_request: false,
-                            decorations: false,
-                            resizable: true,
-                            ..Default::default()
-                        });
-                    self.settings_window_id = Some(new_id);
-                    let title_task =
-                        self.set_window_title("Git HUD Preferences".to_string(), new_id);
-                    return cosmic::task::batch([open_task.discard(), title_task]);
                 }
                 IpcCommand::ToggleHud => {
-                    if let Some(old_id) = self.hud_surface_id.take() {
-                        return cosmic::task::message(cosmic::Action::Surface(
-                            destroy_layer_shell(old_id),
-                        ));
+                    if !self.is_settings_window {
+                        if let Some(old_id) = self.hud_surface_id.take() {
+                            return cosmic::task::message(cosmic::Action::Surface(
+                                destroy_layer_shell(old_id),
+                            ));
+                        }
+                        return create_hud_surface_task();
                     }
-                    return create_hud_surface_task();
+                }
+                IpcCommand::ReloadConfig => {
+                    let new_config = load_config();
+                    if !self.is_settings_window {
+                        if new_config.position != self.config.position {
+                            self.config = new_config;
+                            if let Some(old_id) = self.hud_surface_id.take() {
+                                let destroy_task = cosmic::task::message(cosmic::Action::Surface(
+                                    destroy_layer_shell(old_id),
+                                ));
+                                return cosmic::task::batch([
+                                    destroy_task,
+                                    create_hud_surface_task(),
+                                ]);
+                            }
+                        } else {
+                            self.config = new_config;
+                        }
+                    } else {
+                        self.config = new_config;
+                    }
                 }
                 IpcCommand::Quit => {
                     return self.update(Message::QuitApp);
@@ -547,30 +590,12 @@ impl cosmic::Application for GitHudApp {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let icon_btn = self
-            .core
-            .applet
-            .icon_button("com.system76.CosmicAppletGitHud-symbolic")
-            .on_press(Message::Ipc(IpcCommand::ToggleSettings));
-
-        Element::from(self.core.applet.applet_tooltip::<Message>(
-            Element::from(icon_btn),
-            "Git HUD Preferences",
-            self.settings_window_id.is_some(),
-            Message::Surface,
-            None,
-        ))
-    }
-
-    fn view_window(&self, id: window::Id) -> Element<'_, Message> {
-        if Some(id) == self.hud_surface_id {
-            hud_view::view_hud(self)
-        } else if Some(id) == self.settings_window_id || self.core.main_window_id() == Some(id) {
+        if self.is_settings_window {
             let close_btn = cosmic::widget::button::icon(cosmic::widget::icon::from_name(
                 "window-close-symbolic",
             ))
             .class(cosmic::theme::Button::HeaderBar)
-            .on_press(Message::PopupClosed(id));
+            .on_press(Message::CloseSettings);
 
             let header = cosmic::widget::header_bar()
                 .title("Git HUD Preferences")
@@ -585,15 +610,43 @@ impl cosmic::Application for GitHudApp {
             .height(cosmic::iced::Length::Fill)
             .into()
         } else {
+            let icon_btn = self
+                .core
+                .applet
+                .icon_button("com.system76.CosmicAppletGitHud-symbolic")
+                .on_press(Message::OpenSettingsWindow);
+
+            Element::from(self.core.applet.applet_tooltip::<Message>(
+                Element::from(icon_btn),
+                "Git HUD",
+                false,
+                Message::Surface,
+                None,
+            ))
+        }
+    }
+
+    fn view_window(&self, id: window::Id) -> Element<'_, Message> {
+        if Some(id) == self.hud_surface_id {
+            hud_view::view_hud(self)
+        } else {
             cosmic::widget::text("").into()
         }
     }
 
     fn style(&self) -> Option<cosmic::iced::theme::Style> {
-        if self.core.app_type() == cosmic::core::AppType::Applet {
+        if !self.is_settings_window && self.core.app_type() == cosmic::core::AppType::Applet {
             Some(cosmic::applet::style())
         } else {
             None
+        }
+    }
+}
+
+impl Drop for GitHudApp {
+    fn drop(&mut self) {
+        if self.is_settings_window {
+            cleanup_settings_socket();
         }
     }
 }
