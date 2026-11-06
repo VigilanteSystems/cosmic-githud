@@ -231,12 +231,13 @@ impl cosmic::Application for GitHudApp {
                 let (anchor, margin) = position_to_layer_settings(state.config.position);
                 SctkLayerSurfaceSettings {
                     id,
-                    layer: Layer::Bottom,
+                    layer: Layer::Top,
                     keyboard_interactivity: KeyboardInteractivity::None,
                     input_zone: Some(Vec::new()), // Empty input region = click-through
                     anchor,
                     namespace: "git-hud".to_string(),
                     margin,
+                    size: Some((Some(420), Some(220))),
                     ..Default::default()
                 }
             },
@@ -377,6 +378,13 @@ impl cosmic::Application for GitHudApp {
     }
 
     fn view(&self) -> Element<'_, Message> {
+        if self.core.app_type() == cosmic::core::AppType::Window {
+            return popup_view::view_popup(self).map(|action| match action {
+                cosmic::Action::App(msg) => msg,
+                _ => Message::PopupClosed(Id::unique()),
+            });
+        }
+
         let have_popup = self.popup_id;
         let is_dirty = self.has_any_dirty_repo();
 

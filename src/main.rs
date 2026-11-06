@@ -5,5 +5,13 @@
 use cosmic_applet_git_hud::ui::GitHudApp;
 
 fn main() -> cosmic::iced::Result {
-    cosmic::applet::run::<GitHudApp>(())
+    let is_applet = std::env::var("X_PRIVILEGED_WAYLAND_SOCKET").is_ok()
+        || std::env::args().any(|arg| arg == "--applet");
+
+    if is_applet {
+        cosmic::applet::run::<GitHudApp>(())
+    } else {
+        let settings = cosmic::app::Settings::default();
+        cosmic::app::run::<GitHudApp>(settings, ())
+    }
 }
