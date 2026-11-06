@@ -64,10 +64,14 @@ mod tests {
                 name: "test-repo".to_string(),
                 path: PathBuf::from("/tmp/test-repo"),
                 show_on_hud: true,
+                color: Some("#4ade80".to_string()),
             }],
             max_commits_hud: 12,
             position: HudPosition::BottomLeft,
             git_client_cmd: Some("gitkraken".to_string()),
+            color_commit_text: true,
+            hud_bubble_bg: true,
+            hud_bg_color: Some("#14141ed9".to_string()),
         };
 
         let ron_str = ron::to_string(&original).expect("serialize");

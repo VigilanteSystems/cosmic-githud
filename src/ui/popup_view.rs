@@ -11,7 +11,7 @@ use cosmic::widget::{
 };
 use cosmic::Element;
 
-use crate::model::HudPosition;
+use crate::model::{parse_hex_color, HudPosition, HUD_BG_PRESETS, REPO_COLOR_PRESETS};
 use crate::ui::graph_canvas::view_graph;
 use crate::ui::{GitHudApp, Message};
 
@@ -88,7 +88,52 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
         ));
     sections = sections.push(hud_section);
 
-    // 3. External Git Client Section
+    // 3. HUD Appearance & Colors Section
+    let color_text_toggle = toggler(app.config.color_commit_text)
+        .on_toggle(Message::ToggleColorCommitText);
+
+    let hud_bg_toggle = toggler(app.config.hud_bubble_bg)
+        .on_toggle(Message::ToggleHudBubbleBg);
+
+    let mut hud_appearance = settings::section()
+        .title("HUD Appearance & Colors")
+        .add(settings::item(
+            "Color commit text on HUD using repository color:",
+            container(color_text_toggle),
+        ))
+        .add(settings::item(
+            "Enable HUD commit bubble backdrop background:",
+            container(hud_bg_toggle),
+        ));
+
+    if app.config.hud_bubble_bg {
+        let current_bg = app.config.hud_bg_color.as_deref().unwrap_or("#14141ed9");
+        let mut bg_chips = row![].spacing(8);
+
+        for &(name, hex) in HUD_BG_PRESETS {
+            let is_selected = current_bg == hex;
+            let label = if is_selected {
+                format!("● {name}")
+            } else {
+                name.to_string()
+            };
+
+            let chip = if is_selected {
+                button::suggested(label).on_press(Message::SetHudBgColor(hex.to_string()))
+            } else {
+                button::standard(label).on_press(Message::SetHudBgColor(hex.to_string()))
+            };
+            bg_chips = bg_chips.push(chip);
+        }
+
+        hud_appearance = hud_appearance.add(settings::item(
+            "Backdrop Color Tint:",
+            container(bg_chips).padding(4),
+        ));
+    }
+    sections = sections.push(hud_appearance);
+
+    // 4. External Git Client Section
     let detected_clients = crate::launcher::detect_git_clients();
     let current_client_cmd = app.config.git_client_cmd.as_deref().unwrap_or("");
 
@@ -165,6 +210,32 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
                 text("○ clean").size(12)
             };
 
+            let repo_color = repo
+                .color
+                .as_deref()
+                .and_then(parse_hex_color)
+                .unwrap_or(cosmic::iced::Color::from_rgb(0.4, 0.75, 1.0));
+
+            let color_preview = text("●").size(14).class(repo_color);
+
+            let mut color_chips = row![].spacing(4).align_y(cosmic::iced::Alignment::Center);
+            for &(name, hex) in REPO_COLOR_PRESETS {
+                let is_selected = repo.color.as_deref() == Some(hex);
+                let label = if is_selected {
+                    format!("● {name}")
+                } else {
+                    name.to_string()
+                };
+                let btn = if is_selected {
+                    button::suggested(label)
+                        .on_press(Message::SetRepoColor(idx, Some(hex.to_string())))
+                } else {
+                    button::standard(label)
+                        .on_press(Message::SetRepoColor(idx, Some(hex.to_string())))
+                };
+                color_chips = color_chips.push(btn);
+            }
+
             let hud_toggle = toggler(repo.show_on_hud)
                 .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
 
@@ -174,13 +245,15 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
             let remove_btn = button::destructive("✕").on_press(Message::RemoveRepo(idx));
 
             let controls = row![
+                color_preview,
+                color_chips,
                 status_badge,
                 text("HUD:").size(12),
                 hud_toggle,
                 open_btn,
                 remove_btn,
             ]
-            .spacing(8)
+            .spacing(6)
             .align_y(cosmic::iced::Alignment::Center);
 
             let item_row = settings::item::builder(&repo.name)

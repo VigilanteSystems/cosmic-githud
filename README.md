@@ -79,6 +79,12 @@ Git HUD runs as a background daemon decoupled from any specific panel wing, expo
 * **Multi-Monitor Systray Presence**:
   * Identical to native apps like Telegram or Slack: icon appears in the Status Area across all monitors without duplicating processes.
   * Context menu provides direct access to preferences and application exit.
+* **Configurable Repository Colors & HUD Indicator**:
+  * Assign distinct colors to monitored repositories in settings (Green, Blue, Purple, Orange, Red, Yellow, Cyan, Pink).
+  * The circular status indicator dot on the HUD renders in the repository's assigned color.
+* **Optional Commit Text & Backdrop Styling**:
+  * Toggle in settings to colorize the commit hash, agent badge, and commit message with the repository color.
+  * Optional translucent backdrop containers behind HUD commit bubbles with customizable color tints (Dark Glass, Slate, Pitch Black, Midnight, Charcoal).
 * **Calm Ambient Activity Bubbler**:
   * On new commit, an activity bubble glides into view showing author/agent badge, commit summary, and recency (`● [Agent] <subject> <time-ago>`).
   * Persists at 100% opacity for 10 seconds, then gracefully decays to a translucent resting pill (0.25 opacity).
@@ -207,20 +213,27 @@ Configuration is persisted in `ron` format under:
             name: "cosmic-applet-git-hud",
             path: "/home/user/Projects/cosmic-applet-git-hud",
             show_on_hud: true,
+            color: Some("#4ade80"),
         ),
     ],
     max_commits_hud: 8,
     position: TopRight,
     git_client_cmd: Some("flatpak run com.gitbutler.gitbutler"),
+    color_commit_text: false,
+    hud_bubble_bg: true,
+    hud_bg_color: Some("#14141ed9"),
 )
 ```
 
 | Field | Type | Description |
 |---|---|---|
-| `repos` | `Vec<WatchedRepo>` | List of watched Git repository roots with individual HUD toggle. |
+| `repos` | `Vec<WatchedRepo>` | List of watched Git repository roots with individual HUD toggle and assigned color. |
 | `max_commits_hud` | `usize` | Maximum commits included in the activity DAG (default: `8`). |
 | `position` | `HudPosition` | Screen anchor: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`. |
 | `git_client_cmd` | `Option<String>` | Custom launch command for external Git client. |
+| `color_commit_text` | `bool` | Whether to tint the commit text and badge on the HUD using the repository color (default: `false`). |
+| `hud_bubble_bg` | `bool` | Whether to draw a backdrop background container behind HUD commit bubbles (default: `false`). |
+| `hud_bg_color` | `Option<String>` | Backdrop background tint in hex format (e.g., `"#14141ed9"`). |
 
 ---
 

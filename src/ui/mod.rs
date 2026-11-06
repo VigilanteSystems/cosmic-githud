@@ -76,6 +76,10 @@ pub enum Message {
     AddRepo(PathBuf),
     RemoveRepo(usize),
     SetHudPosition(HudPosition),
+    SetRepoColor(usize, Option<String>),
+    ToggleColorCommitText(bool),
+    ToggleHudBubbleBg(bool),
+    SetHudBgColor(String),
     SetGitClientCmd(String),
     SetGitClientCandidate(String),
     ClearClientError,
@@ -266,6 +270,7 @@ impl cosmic::Application for GitHudApp {
                     name,
                     path: current_dir,
                     show_on_hud: true,
+                    color: None,
                 });
                 let _ = save_config(&config);
             }
@@ -435,6 +440,7 @@ impl cosmic::Application for GitHudApp {
                         name,
                         path: path.clone(),
                         show_on_hud: true,
+                        color: None,
                     });
                     let _ = save_config(&self.config);
 
@@ -457,6 +463,24 @@ impl cosmic::Application for GitHudApp {
                     let create_task = create_hud_surface_task();
                     return cosmic::task::batch([destroy_task, create_task]);
                 }
+            }
+            Message::SetRepoColor(idx, color) => {
+                if let Some(repo) = self.config.repos.get_mut(idx) {
+                    repo.color = color;
+                    let _ = save_config(&self.config);
+                }
+            }
+            Message::ToggleColorCommitText(enabled) => {
+                self.config.color_commit_text = enabled;
+                let _ = save_config(&self.config);
+            }
+            Message::ToggleHudBubbleBg(enabled) => {
+                self.config.hud_bubble_bg = enabled;
+                let _ = save_config(&self.config);
+            }
+            Message::SetHudBgColor(color) => {
+                self.config.hud_bg_color = Some(color);
+                let _ = save_config(&self.config);
             }
             Message::SetGitClientCmd(cmd) => {
                 let trimmed = cmd.trim();
@@ -487,6 +511,7 @@ impl cosmic::Application for GitHudApp {
                         name,
                         path: path.clone(),
                         show_on_hud: true,
+                        color: None,
                     });
                     let _ = save_config(&self.config);
 

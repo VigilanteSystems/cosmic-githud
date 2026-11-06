@@ -12,7 +12,7 @@ use cosmic::iced::Length;
 use cosmic::widget::{column, container, row, text};
 use cosmic::Element;
 
-use crate::model::HudPosition;
+use crate::model::{parse_hex_color, HudPosition};
 use crate::ui::{GitHudApp, Message};
 
 pub const FRESH_BUBBLE_DURATION: Duration = Duration::from_secs(10);
@@ -120,6 +120,13 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
         // Status indicator dot (solid on fresh or dirty, hollow on quiet)
         let status_dot = if is_fresh || is_dirty { "●" } else { "○" };
 
+        let default_color = cosmic::iced::Color::from_rgb(0.4, 0.75, 1.0);
+        let repo_color = repo
+            .color
+            .as_deref()
+            .and_then(parse_hex_color)
+            .unwrap_or(default_color);
+
         if let Some(l) = layout {
             if let Some(head_node) = l.nodes.first() {
                 let commit = &head_node.commit;
@@ -141,17 +148,51 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     summary_clean.push_str("...");
                 }
 
-                let bubble_content = row![
-                    text(status_dot).size(11),
-                    text(short_hash).size(10),
-                    text(agent_str).size(11),
-                    text(summary_clean).size(11),
-                    text(format_recency(elapsed)).size(10),
-                ]
-                .spacing(6);
+                let dot_widget = text(status_dot).size(11).class(repo_color);
 
-                let bubble_container =
-                    container(bubble_content).padding(if is_fresh { 6 } else { 3 });
+                let bubble_content = if app.config.color_commit_text {
+                    row![
+                        dot_widget,
+                        text(short_hash).size(10).class(repo_color),
+                        text(agent_str).size(11).class(repo_color),
+                        text(summary_clean).size(11).class(repo_color),
+                        text(format_recency(elapsed)).size(10).class(repo_color),
+                    ]
+                    .spacing(6)
+                } else {
+                    row![
+                        dot_widget,
+                        text(short_hash).size(10),
+                        text(agent_str).size(11),
+                        text(summary_clean).size(11),
+                        text(format_recency(elapsed)).size(10),
+                    ]
+                    .spacing(6)
+                };
+
+                let bubble_container = if app.config.hud_bubble_bg {
+                    let bg_color = app
+                        .config
+                        .hud_bg_color
+                        .as_deref()
+                        .and_then(parse_hex_color)
+                        .unwrap_or(cosmic::iced::Color::from_rgba(0.08, 0.08, 0.12, 0.85));
+
+                    container(bubble_content)
+                        .padding(if is_fresh { [6, 10] } else { [4, 8] })
+                        .class(cosmic::theme::Container::custom(move |_| {
+                            cosmic::iced::widget::container::Style {
+                                background: Some(cosmic::iced::Background::Color(bg_color)),
+                                border: cosmic::iced::Border {
+                                    radius: 6.0.into(),
+                                    ..Default::default()
+                                },
+                                ..Default::default()
+                            }
+                        }))
+                } else {
+                    container(bubble_content).padding(if is_fresh { 6 } else { 3 })
+                };
 
                 hud_column = hud_column.push(bubble_container);
             }

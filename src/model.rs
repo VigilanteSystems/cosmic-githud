@@ -36,6 +36,15 @@ pub struct GitHudConfig {
     /// External git client command to execute on click (e.g., "github-desktop", "gitkraken", "xdg-open").
     #[serde(default)]
     pub git_client_cmd: Option<String>,
+    /// Whether to color the commit text on the HUD using the repository color.
+    #[serde(default)]
+    pub color_commit_text: bool,
+    /// Whether to draw a backdrop background on HUD commit bubbles.
+    #[serde(default)]
+    pub hud_bubble_bg: bool,
+    /// Custom background color for HUD commit bubbles in hex format (e.g., "#14141ed9").
+    #[serde(default)]
+    pub hud_bg_color: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,6 +52,55 @@ pub struct WatchedRepo {
     pub name: String,
     pub path: PathBuf,
     pub show_on_hud: bool,
+    /// Custom color hex code assigned to the repository (e.g., "#4ade80").
+    #[serde(default)]
+    pub color: Option<String>,
+}
+
+/// Curated vibrant color presets for repositories.
+pub const REPO_COLOR_PRESETS: &[(&str, &str)] = &[
+    ("Green", "#4ade80"),
+    ("Blue", "#60a5fa"),
+    ("Purple", "#c084fc"),
+    ("Orange", "#fb923c"),
+    ("Red", "#f87171"),
+    ("Yellow", "#facc15"),
+    ("Cyan", "#22d3ee"),
+    ("Pink", "#f472b6"),
+];
+
+/// Curated background presets for the HUD commit bubble backdrop.
+pub const HUD_BG_PRESETS: &[(&str, &str)] = &[
+    ("Dark Glass", "#14141ed9"),
+    ("Slate", "#1e293bd9"),
+    ("Pitch Black", "#050505f0"),
+    ("Midnight", "#0f172af0"),
+    ("Charcoal", "#262626e6"),
+];
+
+/// Parses a 6-digit (`#RRGGBB`) or 8-digit (`#RRGGBBAA`) hex string into [`cosmic::iced::Color`].
+#[must_use]
+pub fn parse_hex_color(hex: &str) -> Option<cosmic::iced::Color> {
+    let s = hex.trim().trim_start_matches('#');
+    if s.len() == 6 {
+        let r = u8::from_str_radix(&s[0..2], 16).ok()?;
+        let g = u8::from_str_radix(&s[2..4], 16).ok()?;
+        let b = u8::from_str_radix(&s[4..6], 16).ok()?;
+        Some(cosmic::iced::Color::from_rgb8(r, g, b))
+    } else if s.len() == 8 {
+        let r = u8::from_str_radix(&s[0..2], 16).ok()?;
+        let g = u8::from_str_radix(&s[2..4], 16).ok()?;
+        let b = u8::from_str_radix(&s[4..6], 16).ok()?;
+        let a = u8::from_str_radix(&s[6..8], 16).ok()? as f32 / 255.0;
+        Some(cosmic::iced::Color::from_rgba(
+            f32::from(r) / 255.0,
+            f32::from(g) / 255.0,
+            f32::from(b) / 255.0,
+            a,
+        ))
+    } else {
+        None
+    }
 }
 
 #[derive(Clone, Debug)]
