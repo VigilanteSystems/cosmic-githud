@@ -84,14 +84,8 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
         let layout = app.repos_data.get(&repo.path);
         let is_dirty = layout.is_some_and(|l| l.has_uncommitted_changes);
 
-        // Status indicator dot (cyan pulse on fresh, amber on dirty, dim on quiet)
-        let status_dot = if is_fresh {
-            "●"
-        } else if is_dirty {
-            "●"
-        } else {
-            "○"
-        };
+        // Status indicator dot (solid on fresh or dirty, hollow on quiet)
+        let status_dot = if is_fresh || is_dirty { "●" } else { "○" };
 
         if let Some(l) = layout {
             if let Some(head_node) = l.nodes.first() {

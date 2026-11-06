@@ -36,3 +36,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Ambient Activity Bubbler and External Client Dispatch (Task 8)**
   *Link: [./tracks/ambient_activity_bubbler_20261106/](./tracks/ambient_activity_bubbler_20261106/)*
+
+---
+
+- [x] **Track: Production Distribution, Flatpak Packaging, and Installation Automation (Task 9)**
+  *Link: [./tracks/distribution_packaging_flatpak_20261106/](./tracks/distribution_packaging_flatpak_20261106/)*

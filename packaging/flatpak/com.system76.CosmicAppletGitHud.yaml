@@ -1,0 +1,36 @@
+app-id: com.system76.CosmicAppletGitHud
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: cosmic-applet-git-hud
+
+finish-args:
+  # Wayland display and IPC access
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Access repositories across host filesystems
+  - --filesystem=host
+  # Notifications and session bus access
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.portal.Desktop
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/cosmic-applet-git-hud/cargo
+
+modules:
+  - name: cosmic-applet-git-hud
+    buildsystem: simple
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml
+      - cargo --offline build --release
+      - install -Dm755 target/release/cosmic-applet-git-hud /app/bin/cosmic-applet-git-hud
+      - install -Dm644 resources/com.system76.CosmicAppletGitHud.desktop /app/share/applications/com.system76.CosmicAppletGitHud.desktop
+      - install -Dm644 resources/com.system76.CosmicAppletGitHud.svg /app/share/icons/hicolor/scalable/apps/com.system76.CosmicAppletGitHud.svg
+    sources:
+      - type: dir
+        path: ../../
