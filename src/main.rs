@@ -1,6 +1,9 @@
-//! Process entry. Task 3 replaces this with
-//! `cosmic::applet::run::<GitHudApp>(...)`.
+//! Process entry for `cosmic-applet-git-hud`.
 
 #![forbid(unsafe_code)]
 
-fn main() {}
+use cosmic_applet_git_hud::ui::GitHudApp;
+
+fn main() -> cosmic::iced::Result {
+    cosmic::applet::run::<GitHudApp>(())
+}

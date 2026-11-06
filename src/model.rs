@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommitId(pub String);
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GitHudConfig {
     pub repos: Vec<WatchedRepo>,
     /// Commits drawn on the desktop HUD. `0` is the derived default; Task 3
@@ -18,7 +18,7 @@ pub struct GitHudConfig {
     pub max_commits_hud: usize,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WatchedRepo {
     pub name: String,
     pub path: PathBuf,

@@ -9,7 +9,7 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Applet UI and Configuration (Task 3)**
+- [x] **Track: Applet UI and Configuration (Task 3)**
   *Link: [./tracks/applet_ui_config_20261106/](./tracks/applet_ui_config_20261106/)*
 
 ---

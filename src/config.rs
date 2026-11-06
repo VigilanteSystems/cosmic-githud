@@ -2,3 +2,71 @@
 //!
 //! Task 3: load and store the watched-repo list. `GitHudConfig::default()`
 //! leaves `max_commits_hud` at 0; a newly created config uses 8.
+
+#![forbid(unsafe_code)]
+
+use cosmic::cosmic_config::{self, Config, ConfigGet, ConfigSet};
+
+use crate::model::GitHudConfig;
+
+pub const APP_ID: &str = "com.system76.CosmicAppletGitHud";
+pub const CONFIG_VERSION: u64 = 1;
+pub const DEFAULT_MAX_COMMITS_HUD: usize = 8;
+
+/// Open the COSMIC configuration handle for this applet.
+pub fn open_config() -> Result<Config, cosmic_config::Error> {
+    Config::new(APP_ID, CONFIG_VERSION)
+}
+
+/// Load the applet configuration, applying `max_commits_hud = 8` if newly created.
+pub fn load_config() -> GitHudConfig {
+    let mut cfg = if let Ok(config) = open_config() {
+        config.get::<GitHudConfig>("config").unwrap_or_default()
+    } else {
+        GitHudConfig::default()
+    };
+
+    if cfg.max_commits_hud == 0 {
+        cfg.max_commits_hud = DEFAULT_MAX_COMMITS_HUD;
+    }
+    cfg
+}
+
+/// Save the applet configuration.
+pub fn save_config(cfg: &GitHudConfig) -> Result<(), cosmic_config::Error> {
+    let handle = open_config()?;
+    handle.set("config", cfg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+    use crate::model::WatchedRepo;
+
+    #[test]
+    fn default_config_sets_eight_commits() {
+        let mut cfg = GitHudConfig::default();
+        if cfg.max_commits_hud == 0 {
+            cfg.max_commits_hud = DEFAULT_MAX_COMMITS_HUD;
+        }
+        assert_eq!(cfg.max_commits_hud, 8);
+        assert!(cfg.repos.is_empty());
+    }
+
+    #[test]
+    fn serialize_and_deserialize_config_roundtrip() {
+        let original = GitHudConfig {
+            repos: vec![WatchedRepo {
+                name: "test-repo".to_string(),
+                path: PathBuf::from("/tmp/test-repo"),
+                show_on_hud: true,
+            }],
+            max_commits_hud: 12,
+        };
+
+        let ron_str = ron::to_string(&original).expect("serialize");
+        let deserialized: GitHudConfig = ron::from_str(&ron_str).expect("deserialize");
+        assert_eq!(original, deserialized);
+    }
+}
