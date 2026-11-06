@@ -1,56 +1,98 @@
 # Git HUD (COSMIC Desktop)
 
-> Event-driven, ambient Git activity monitor and launcher designed specifically for System76 COSMIC desktop (Wayland).
+> Event-driven, ambient Git activity monitor and launcher designed specifically for the System76 COSMIC desktop environment (Wayland).
 
-Git HUD operates on the principles of **Calm Computing**: providing ambient awareness of background AI agent or developer git activity in your peripheral vision without demanding active attention or context switching away from your code editor.
+Git HUD operates on the foundational principles of **Calm Computing**: providing ambient peripheral awareness of background AI agent or developer git activity without demanding active attention, stealing input focus, or interrupting flow state.
 
 ```
-       +--------------------------------------------------------+
-       |                  COSMIC Wayland Desktop                |
-       |                                                        |
-       |                                        [Top-Right HUD] |
-       |                               +----------------------+ |
-       |                               | ● [Claude] feat: ... | |
-       |                               |   (just now)         | |
-       |                               +----------------------+ |
-       |                                                        |
-       |  [Active Windows: Editor / Terminal]                   |
-       |  (100% click-through, zero interruption)               |
-       |                                                        |
-       +--------------------------------------------------------+
-       | [Panel / Dock]                              (●) [Git]  |
-       +--------------------------------------------------------+
+       +--------------------------------------------------------------------+
+       |                       COSMIC Wayland Desktop                       |
+       |                                                                    |
+       |  [Active Windows: Code Editor / Terminal]          [Top-Right HUD] |
+       |  (100% click-through, zero distraction)    +---------------------+ |
+       |                                            | ● [Claude] feat: .. | |
+       |                                            |   (2m ago)          | |
+       |                                            +---------------------+ |
+       |                                                                    |
+       |                     +-----------------------------+                |
+       |                     |     Git HUD Preferences     |                |
+       |                     |  (Floating Centered Window) |                |
+       |                     +-----------------------------+                |
+       +--------------------------------------------------------------------+
+       | Display 1 Panel: [Apps] [Workspaces]            [Tray: (●) Git HUD]|
+       +--------------------------------------------------------------------+
+       | Display 2 Panel: [Apps] [Workspaces]            [Tray: (●) Git HUD]|
+       +--------------------------------------------------------------------+
+       | Display 3 Panel: [Apps] [Workspaces]            [Tray: (●) Git HUD]|
+       +--------------------------------------------------------------------+
 ```
+
+---
+
+## Architecture Overview
+
+Git HUD runs as a background daemon decoupled from any specific panel wing, exposing standard desktop interfaces:
+
+```
+                      +-----------------------------+
+                      |    cosmic-applet-git-hud    |
+                      |       (Ambient Daemon)      |
+                      +--------------+--------------+
+                                     |
+         +---------------------------+---------------------------+
+         |                           |                           |
+         v                           v                           v
++-----------------+         +-----------------+         +-----------------+
+|  Freedesktop    |         |  Wayland Layer  |         |   Unix Domain   |
+|   SNI on D-Bus  |         |   Shell Overlay |         |   Socket IPC    |
+| (ksni / D-Bus)  |         | (wlr-layer-shell|         |  Remote Control |
++--------+--------+         +--------+--------+         +--------+--------+
+         |                           |                           |
+         v                           v                           v
++-----------------+         +-----------------+         +-----------------+
+| Status Area on  |         |  Click-Through  |         | CLI & Shortcuts |
+| ALL 3 Displays  |         |  Desktop HUD    |         | --settings      |
+| (status-area)   |         | (empty input-z) |         | --toggle-hud    |
++-----------------+         +-----------------+         +-----------------+
+```
+
+1. **StatusNotifierItem (SNI) Systray on All Monitors**:
+   - Implements `org.kde.StatusNotifierItem` on the D-Bus session bus via `ksni`.
+   - COSMIC's native `cosmic-applet-status-area` automatically detects the item and renders its symbolic status icon in the status area on every connected monitor.
+2. **100% Click-Through Desktop HUD**:
+   - Rendered using Wayland `wlr-layer-shell` on `Layer::Top` with an empty input region (`input_zone = Some(Vec::new())`).
+   - Mouse clicks, drag events, and keyboard input pass directly through to background applications without interference.
+3. **Floating Centered Preferences Window**:
+   - Built on `libcosmic` standalone multi-window capabilities (`cosmic::iced::window::Position::Centered`) with native HeaderBar.
+   - Opens on demand when the systray icon is clicked, preferences selected, or `--settings` invoked.
+   - Closing the window dismisses only the preferences UI; the background daemon, HUD overlay, and systray icons remain active.
+4. **Single-Instance Enforcement & IPC**:
+   - Unix domain socket listener (`cosmic-applet-git-hud.sock`) ensures only one instance runs per session.
+   - Secondary invocations forward commands and exit immediately.
+5. **Systemd User Service Integration**:
+   - Packaged with a native systemd user unit (`cosmic-applet-git-hud.service`) tied to `graphical-session.target`.
 
 ---
 
 ## Key Features
 
+* **Multi-Monitor Systray Presence**:
+  * Identical to native apps like Telegram or Slack: icon appears in the Status Area across all monitors without duplicating processes.
+  * Context menu provides direct access to preferences and application exit.
 * **Calm Ambient Activity Bubbler**:
-  * When a commit occurs, a floating message bubble animates into view (`● [Agent] <subject> <time-ago>`).
-  * Stays visible at 100% opacity for 10 seconds, then gently decays to a resting semi-translucent status pill (0.25 opacity).
-  * Breathing pulse indicator for uncommitted/dirty changes and active agent writing.
-* **100% Click-Through Desktop HUD**:
-  * Rendered via Wayland `wlr-layer-shell` on `Layer::Top` with an empty input region (`input_zone = Some(Vec::new())`).
-  * Mouse clicks and keyboard focus pass directly through to whatever application window is behind it.
+  * On new commit, an activity bubble glides into view showing author/agent badge, commit summary, and recency (`● [Agent] <subject> <time-ago>`).
+  * Persists at 100% opacity for 10 seconds, then gracefully decays to a translucent resting pill (0.25 opacity).
+  * Subtle breathing pulse indicates uncommitted/dirty changes in monitored repositories.
 * **9 Screen Positioning Anchors**:
-  * Fully configurable positioning: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`.
-  * Automatic margin offsets prevent overlap with system panels and docks.
+  * Selectable positions: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`.
+  * Safe margins (8px) prevent clipping by desktop borders or panel docks.
 * **External Git Client Delegation**:
-  * Avoids reimplementing complex git staging, diffing, and merge tools.
-  * 1-click launch from the settings window to your preferred external client (`github-desktop`, `gitkraken`, `sublime-merge`, `gitg`, `lazygit`, or default `xdg-open`).
+  * Seamlessly launches your dedicated Git GUI client for staging, diffing, and merging (supports GitButler, LazyGit, Sublime Merge, GitKraken, VS Code, or custom command).
 * **Zero Polling & Zero Idle CPU**:
-  * Filesystem monitoring via `notify` on `.git/refs/` and `.git/index`.
-  * Renders with `cosmic::iced::widget::canvas::Cache`: redraws occur exclusively upon git change events.
+  * Monitors `.git/refs/` and `.git/index` via inotify (`notify` crate).
+  * Redraws exclusively upon filesystem git change events.
 * **Strict Rust Memory Safety**:
-  * Enforces `#![forbid(unsafe_code)]` across the entire codebase.
-
----
-
-## Cognitive Psychology & Calm UX
-
-For a deep dive into the human-computer interaction (HCI) research and perceptual neuroscience behind Git HUD, refer to:
-* [docs/psychology_and_calm_ux.md](docs/psychology_and_calm_ux.md)
+  * Enforces `#![forbid(unsafe_code)]` across all modules.
 
 ---
 
@@ -58,12 +100,12 @@ For a deep dive into the human-computer interaction (HCI) research and perceptua
 
 ### Method 1: Automated Script (Recommended)
 
-From the project root:
+From the project repository:
 ```bash
-./scripts/install.sh
+./scripts/install.sh --user
 ```
 
-Or for system-wide installation (requires sudo):
+Or for system-wide installation:
 ```bash
 sudo ./scripts/install.sh --system
 ```
@@ -73,83 +115,147 @@ To uninstall:
 ./scripts/install.sh --uninstall
 ```
 
-### Method 2: Build from Source
+The installer:
+- Compiles the release binary with multi-window support and StatusNotifierItem integration.
+- Installs executable to `~/.local/bin/cosmic-applet-git-hud`.
+- Installs SVG application and symbolic status icons to `~/.local/share/icons/hicolor/`.
+- Registers the desktop application in `~/.local/share/applications/`.
+- Configures and enables the systemd user service `cosmic-applet-git-hud.service`.
+
+### Method 2: Build and Run from Source
 
 **Prerequisites**:
-* Rust toolchain (1.80+): `rustup default stable`
-* Wayland development headers and `libxkbcommon`
+- Rust toolchain 1.80+: `rustup default stable`
+- Wayland development libraries and `libxkbcommon`
+- D-Bus development headers
 
 ```bash
-# Build optimized release binary
+# Build release binary
 cargo build --release
 
 # Run unit and integration tests
 cargo test
 
-# Install executable and desktop entry
-install -Dm755 target/release/cosmic-applet-git-hud ~/.local/bin/cosmic-applet-git-hud
-install -Dm644 resources/com.system76.CosmicAppletGitHud.desktop ~/.local/share/applications/com.system76.CosmicAppletGitHud.desktop
-install -Dm644 resources/com.system76.CosmicAppletGitHud.svg ~/.local/share/icons/hicolor/scalable/apps/com.system76.CosmicAppletGitHud.svg
-
-# Update desktop database
-update-desktop-database ~/.local/share/applications
+# Run daemon directly
+./target/release/cosmic-applet-git-hud
 ```
 
 ### Method 3: Flatpak
 
-A standard Flatpak manifest is provided under `packaging/flatpak/com.system76.CosmicAppletGitHud.yaml`:
+A standard manifest is provided under `packaging/flatpak/com.system76.CosmicAppletGitHud.yaml`:
 ```bash
 flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.system76.CosmicAppletGitHud.yaml
 ```
 
 ---
 
-## Usage
+## CLI & IPC Reference
 
-1. Open your **COSMIC App Library** (press the `Super` key) and launch **Git HUD**.
-2. Click **+ Add Repository Folder** to choose any local Git repository directory to monitor.
-3. Configure your preferred **HUD Screen Position** and optional **External Git Client Command** (e.g., `gitkraken`, `github-desktop`).
-4. As background agents or local terminal commands commit changes, observe the activity bubble smoothly appear and update on your desktop.
+The `cosmic-applet-git-hud` binary supports command-line options that automatically communicate with the running daemon:
+
+| Option | Shorthand | Description |
+|---|---|---|
+| `--settings` | `-s`, `--preferences` | Open or bring to focus the floating centered preferences window. |
+| `--toggle-hud` | | Toggle visibility of the desktop HUD layer-shell overlay. |
+| `--quit` | `--stop` | Terminate the running daemon and clear active session sockets. |
+| `--help` | `-h` | Display help and usage information. |
+
+### Examples
+
+```bash
+# Open preferences window from terminal or shortcut
+cosmic-applet-git-hud --settings
+
+# Toggle HUD overlay visibility
+cosmic-applet-git-hud --toggle-hud
+
+# Stop running instance
+cosmic-applet-git-hud --quit
+```
+
+---
+
+## Systemd Service Management
+
+When installed via `scripts/install.sh`, Git HUD runs under systemd user session supervision:
+
+```bash
+# Check service status
+systemctl --user status cosmic-applet-git-hud
+
+# Restart service
+systemctl --user restart cosmic-applet-git-hud
+
+# Stop service
+systemctl --user stop cosmic-applet-git-hud
+
+# View live service logs
+journalctl --user -u cosmic-applet-git-hud -f
+```
 
 ---
 
 ## Configuration
 
-Configuration is automatically persisted using `cosmic-config` under:
+Configuration is persisted in `ron` format under:
 `~/.config/cosmic/com.system76.CosmicAppletGitHud/v1/config`
 
 ```ron
 (
     repos: [
         (
-            name: "my-project",
-            path: "/home/user/Projects/my-project",
+            name: "cosmic-applet-git-hud",
+            path: "/home/user/Projects/cosmic-applet-git-hud",
             show_on_hud: true,
         ),
     ],
     max_commits_hud: 8,
     position: TopRight,
-    git_client_cmd: Some("github-desktop"),
+    git_client_cmd: Some("flatpak run com.gitbutler.gitbutler"),
 )
 ```
 
+| Field | Type | Description |
+|---|---|---|
+| `repos` | `Vec<WatchedRepo>` | List of watched Git repository roots with individual HUD toggle. |
+| `max_commits_hud` | `usize` | Maximum commits included in the activity DAG (default: `8`). |
+| `position` | `HudPosition` | Screen anchor: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`. |
+| `git_client_cmd` | `Option<String>` | Custom launch command for external Git client. |
+
 ---
 
-## Troubleshooting: Wayland & WGPU VRAM Starvation
+## Cognitive Psychology & Calm UX
 
-If desktop panels or Wayland layer surfaces appear blocky, glitch, or freeze:
+For analysis of the human-computer interaction (HCI) research, peripheral vision perception, and cognitive load management behind Git HUD:
+* [docs/psychology_and_calm_ux.md](docs/psychology_and_calm_ux.md)
 
-1. **Check GPU VRAM utilization**:
+---
+
+## Troubleshooting
+
+### Systray Icon Not Visible
+1. Verify `cosmic-applet-status-area` is running in your panel:
    ```bash
-   nvidia-smi
+   ps aux | grep cosmic-applet-status-area
    ```
-2. **Identify heavy background GPU consumers**:
-   * If an external process (e.g. background deep learning jobs, Ollama, PyTorch, LLM agents) consumes 95%+ of GPU memory, `wgpu` cannot allocate swapchains or texture surfaces for Wayland compositors (`cosmic-comp`, `xdg-desktop-portal-cosmic`), causing `wgpu error: Out of Memory` fatal panics.
-3. **Mitigation**:
-   * Limit background GPU process allocations or run memory-heavy Python/CUDA workloads on a dedicated CUDA device (`CUDA_VISIBLE_DEVICES=...`).
+2. Verify StatusNotifierWatcher on D-Bus:
+   ```bash
+   busctl --user get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems
+   ```
+   `com.system76.CosmicAppletGitHud` or `org.kde.StatusNotifierItem-<PID>-1` should be listed.
+
+### Stale Socket Recovery
+If the daemon was terminated abruptly and reports address in use:
+```bash
+rm -f $XDG_RUNTIME_DIR/cosmic-applet-git-hud*.sock
+cosmic-applet-git-hud
+```
+
+### GPU VRAM Starvation
+If layer surfaces glitch under heavy GPU workloads (e.g., local LLMs or PyTorch consuming 95%+ VRAM), assign background compute jobs to a dedicated GPU or set memory allocation limits so `wgpu` can allocate Wayland swapchains.
 
 ---
 
 ## License
 
-Dual-licensed under MIT or Apache-2.0 at your option.
+GPL-3.0-or-later

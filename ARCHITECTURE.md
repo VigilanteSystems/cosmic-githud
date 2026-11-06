@@ -1,180 +1,145 @@
-# SYSTEM PROMPT & ARCHITECTURE SPECIFICATION: cosmic-applet-git-hud
+# System Architecture & Technical Specification: cosmic-applet-git-hud
 
-Status: Task 1 is implemented. Do not start Task 2 until it has been reviewed.
+## 1. System Philosophy & Objectives
 
-## 1. Context & Role
+`cosmic-applet-git-hud` is an event-driven Git DAG visualizer and peripheral activity monitor designed for the COSMIC Desktop environment on Wayland.
 
-You are an expert Rust system programmer and GUI developer specializing in Pop!_OS, Wayland, and `libcosmic` (which wraps `iced`).
-Your task is to build `cosmic-applet-git-hud` – a single-binary, event-driven Git DAG visualizer that operates as both a COSMIC panel applet and a transparent desktop HUD.
-
-**Strict Constraints:**
-
-- Use **pure Rust** and `libcosmic`. Do NOT use Tauri, GTK directly, or WebViews.
-- **NO POLLING:** Do not poll `git log`. Use `notify` to watch `.git/refs/`, `.git/HEAD`, `.git/index`, and `.git/worktrees/`.
-- **Zero Idle CPU:** Use `cosmic::iced::widget::canvas::Cache` for the graph rendering. Only clear the cache when a `notify` event signals an actual git change.
+**Core Technical Tenets:**
+- **Calm Computing**: Glancable, ambient peripheral awareness of background Git activity without context switching or input theft.
+- **Pure Rust Stack**: Built exclusively with `libcosmic` (iced-based), `gix` (gitoxide), `notify`, `ksni`, and Wayland client protocols. No WebViews, Electron, or GTK bridges.
+- **Strict Memory Safety**: Full codebase `#![forbid(unsafe_code)]`.
+- **Zero Polling & Zero Idle CPU**: File watching via inotify triggers asynchronous processing pipelines. Redraws only execute on actual git repository state changes.
+- **Decoupled Daemon Architecture**: Background daemon manages desktop surfaces and tray items independently of panel lifecycle.
 
 ---
 
-## 2. Project Structure & Setup
+## 2. Component Topology
 
-### `Cargo.toml`
-
-The published feature list below is corrected against current `libcosmic` master.
-That crate has no `wlr-layer-shell` feature and no `cosmic-config` feature.
-`applet` + `wayland` pull winit, tokio, and `cosmic-client-toolkit` (layer shell).
-`cosmic-config` is already a non-optional dependency of `libcosmic`.
-
-```toml
-[package]
-name = "cosmic-applet-git-hud"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-libcosmic = { git = "https://github.com/pop-os/libcosmic.git", default-features = false, features = ["applet", "tokio", "wayland"] }
-gix = { version = "0.66", default-features = false, features = ["max-performance-safe", "revision"] }
-notify = "6.1"
-tokio = { version = "1", features = ["sync", "time", "rt-multi-thread"] }
-serde = { version = "1.0", features = ["derive"] }
+```
++-------------------------------------------------------------------------------+
+|                            cosmic-applet-git-hud                              |
+|                          (Daemon Process / IPC Master)                        |
++---------------------------------------+---------------------------------------+
+                                        |
+       +--------------------------------+--------------------------------+
+       |                                |                                |
+       v                                v                                v
++--------------+               +------------------+               +--------------+
+| File Watcher |               | Git DAG Pipeline |               | IPC Server   |
+|   (notify)   |               |      (gix)       |               | (Unix Domain)|
++------+-------+               +--------+---------+               +------+-------+
+       |                                |                                |
+       | FS events                      | RawCommit & DagLayout          | IpcCommands
+       v                                v                                v
++-------------------------------------------------------------------------------+
+|                           GitHudApp State Machine                             |
+|        (Core state: watched repos, activity timestamps, window IDs)           |
++---------------------------------------+---------------------------------------+
+                                        |
+       +--------------------------------+--------------------------------+
+       |                                |                                |
+       v                                v                                v
++--------------+               +------------------+               +--------------+
+|  SNI Systray |               | Desktop HUD Layer|               | Floating UI  |
+|    (ksni)    |               | (wlr-layer-shell)|               | (libcosmic)  |
++------+-------+               +--------+---------+               +------+-------+
+       |                                |                                |
+       v                                v                                v
+D-Bus Session Bus               Wayland Compositor              Wayland Compositor
+StatusNotifierItem              Top Layer Surface               XDG Toplevel Window
+(All 3 Panels)                  Click-Through                   Centered & Decorated
 ```
 
-### Folder Structure
+---
+
+## 3. Subsystem Breakdown
+
+### 3.1 StatusNotifierItem (SNI) Systray (`src/tray.rs`)
+- Implements `ksni::Tray` exposing the standard `org.kde.StatusNotifierItem` interface over D-Bus session bus.
+- Run on a dedicated background thread with a multi-threaded Tokio runtime executor to prevent blocking the GUI thread.
+- Automatically detected by `cosmic-applet-status-area` on all connected displays, rendering the symbolic status icon in the status area of every desktop panel simultaneously.
+- Activating the tray icon or selecting "Git HUD Preferences..." sends `IpcCommand::ShowSettings` or `ToggleSettings`.
+
+### 3.2 Transparent Desktop HUD Surface (`src/ui/hud_view.rs`)
+- Created via `app_layer_shell` on `cosmic-client-toolkit` using Wayland `wlr-layer-shell` protocol.
+- Configured with `Layer::Top`, `KeyboardInteractivity::None`, and empty input zone (`input_zone: Some(Vec::new())`).
+- All mouse clicks and key events pass through cleanly to underlying windows.
+- Automatically adjusts anchors and margins based on user-selected `HudPosition` (9 anchors).
+- Renders author badge, commit subject, and dynamic opacity:
+  - 1.0 opacity for 10 seconds following a commit.
+  - Decays to resting opacity (0.25).
+  - Subtle breathing pulse indicates uncommitted changes or active writing.
+
+### 3.3 Dynamic Multi-Window Preferences (`src/ui/popup_view.rs`)
+- Managed through `libcosmic` with `multi-window` feature enabled.
+- Daemon initializes with `Settings::default().is_daemon(true).no_main_window(true)`:
+  - No initial window pops up on application launch.
+- On demand, calls `cosmic::iced::window::open(...)` with `cosmic::iced::window::Position::Centered`.
+- Renders native COSMIC `header_bar()` with close button, drag handle, and window decorations.
+- Closing the window calls `cosmic::iced::window::close(id)`, dismisses the window, and leaves the background daemon, HUD overlay, and tray icons uninterrupted.
+
+### 3.4 Unix Domain Socket IPC Router (`src/ipc.rs`)
+- Socket path: `$XDG_RUNTIME_DIR/cosmic-applet-git-hud.sock`.
+- Primary instance binds the socket via `try_bind_primary()`.
+- Secondary launches detect address in use, forward commands, and terminate:
+  - `SHOW_SETTINGS`: Opens or focuses the preferences window.
+  - `TOGGLE_SETTINGS`: Toggles the preferences window open/closed.
+  - `TOGGLE_HUD`: Toggles visibility of the layer-shell HUD overlay.
+  - `QUIT`: Gracefully shuts down all instances and unlinks sockets.
+  - `RELOAD_CONFIG`: Synchronizes configuration changes.
+
+### 3.5 Event-Driven Git Backend (`src/git_backend/`)
+- `watcher.rs`: Listens for filesystem change notifications across `.git/refs/heads/`, `.git/HEAD`, `.git/index`, and `.git/worktrees/`. Debounces bursts into singular events.
+- `parser.rs`: Traverses revision history via `gix::RevisionWalk`, detects AI agent commits via `Co-authored-by:` or trailer metadata, and assesses uncommitted changes.
+- `layout.rs`: Deterministic swimlane DAG positioning algorithm assigning lane indices, parent pointers, and bezier edge geometry.
+
+---
+
+## 4. Module Directory Layout
 
 ```text
 src/
-├── lib.rs                  # Crate root (modules live here so tests can reach them)
-├── main.rs                 # Entry: cosmic::applet::run::<GitHudApp>() in Task 3
-├── model.rs                # Core data contracts
-├── config.rs               # cosmic-config definitions
+├── lib.rs                  # Crate root, module exports, and shared contracts
+├── main.rs                 # CLI parser, single-instance socket gate, and app entry
+├── model.rs                # Data models: GitHudConfig, RawCommit, DagLayout, HudPosition
+├── config.rs               # cosmic-config persistence schema
+├── ipc.rs                  # Unix domain socket IPC listener and client
+├── launcher.rs             # External Git client detector and process dispatcher
+├── tray.rs                 # Freedesktop StatusNotifierItem (SNI) D-Bus tray
 ├── git_backend/
-│   ├── mod.rs
-│   ├── watcher.rs          # notify integration yielding GitChanged events
-│   ├── parser.rs           # gix commit walker & agent detection
-│   └── layout.rs           # Deterministic DAG Swimlane algorithm
+│   ├── mod.rs              # Pipeline coordinator and message types
+│   ├── watcher.rs          # notify inotify filesystem watcher
+│   ├── parser.rs           # gix commit walker, trailer parser, dirty check
+│   └── layout.rs           # Deterministic DAG swimlane algorithm
 └── ui/
-    ├── mod.rs              # App state & 3-way window router
-    ├── graph_canvas.rs     # iced canvas rendering (nodes, bezier edges)
-    ├── hud_view.rs         # Transparent wlr-layer-shell Desktop HUD
-    └── popup_view.rs       # Applet popup (Toggles & Deep-Dive list)
+    ├── mod.rs              # Application router, layer-shell lifecycle, update logic
+    ├── graph_canvas.rs     # Canvas renderer with smooth bezier curves and badges
+    ├── hud_view.rs         # Transparent desktop HUD overlay widget
+    └── popup_view.rs       # Centered desktop preferences interface
 ```
 
 ---
 
-## 3. Core Data Contracts
+## 5. Systemd User Service Contract
 
-See `src/model.rs`. The layout engine does not invent uncommitted state.
-Callers set `DagLayout.has_uncommitted_changes` after a dirty index check.
+Unit file: `resources/cosmic-applet-git-hud.service`
 
-```rust
-use std::path::PathBuf;
-use serde::{Deserialize, Serialize};
+```ini
+[Unit]
+Description=Git HUD ambient desktop activity monitor
+PartOf=graphical-session.target
+After=graphical-session.target com.system76.CosmicStatusNotifierWatcher.service
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CommitId(pub String);
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/cosmic-applet-git-hud
+Restart=on-failure
+RestartSec=3
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct GitHudConfig {
-    pub repos: Vec<WatchedRepo>,
-    pub max_commits_hud: usize, // e.g., 8
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct WatchedRepo {
-    pub name: String,
-    pub path: PathBuf,
-    pub show_on_hud: bool,
-}
-
-#[derive(Clone, Debug)]
-pub struct RawCommit {
-    pub id: CommitId,
-    pub parents: Vec<CommitId>,
-    pub summary: String,
-    pub agent_badge: Option<String>, // Parsed from "Co-authored-by:" or branch name
-    pub timestamp: i64,
-    pub branches: Vec<String>,       // Branch names pointing here
-    pub is_head: bool,
-}
-
-#[derive(Clone, Debug)]
-pub struct PositionedNode {
-    pub commit: RawCommit,
-    pub lane: usize, // X-axis (0, 1, 2...)
-    pub row: usize,  // Y-axis (0, 1, 2...)
-    pub color_idx: usize,
-}
-
-#[derive(Clone, Debug)]
-pub enum EdgeType { Straight, Fork, Merge }
-
-#[derive(Clone, Debug)]
-pub struct GraphEdge {
-    pub from_lane: usize, pub from_row: usize,
-    pub to_lane: usize, pub to_row: usize,
-    pub color_idx: usize,
-    pub edge_type: EdgeType,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct DagLayout {
-    pub nodes: Vec<PositionedNode>,
-    pub edges: Vec<GraphEdge>,
-    pub has_uncommitted_changes: bool, // Drives the ghost node
-    pub max_lanes: usize,
-}
+[Install]
+WantedBy=graphical-session.target
 ```
 
----
-
-## 4. The Swimlane Algorithm (`src/git_backend/layout.rs`)
-
-`pub fn compute_layout(commits: Vec<RawCommit>) -> DagLayout`
-
-1. Sort `commits` chronologically descending (newest is `row = 0`). Equal timestamps break ties by commit id ascending.
-2. Maintain an `active_lanes: Vec<Option<CommitId>>`.
-3. Iterate commits `C` from `y = 0 .. N`:
-   - Find `C.id` in `active_lanes`. If found at index `x`, `C` gets `lane = x`.
-   - If not found (new branch tip), find the first `None` in `active_lanes` (or push). This is `lane = x`.
-   - Resolve `C`'s parents:
-     - Parent 1 (`P1`): If `P1` is already in a different lane `x2`, create a `Merge` edge from `(x, y)` to `(x2, y_target)` and set `active_lanes[x] = None`. Otherwise, set `active_lanes[x] = Some(P1)` and create a `Straight` edge.
-     - Parent 2+ (`P2`): If already in `x2`, create a `Merge` edge. If not, find a free lane `x_new`, set `active_lanes[x_new] = Some(P2)`, and create a `Fork` edge. A free slot that is the current lane (it was just cleared) is a `Straight` edge, because both ends share a column.
-4. A parent missing from the input does not reserve a lane. A parent already placed on an earlier row is connected to that node and does not reserve a lane again.
-5. `color_idx` on a node is its lane. A fork edge takes the new lane's color. Straight and merge edges take the source lane's color.
-6. `has_uncommitted_changes` stays `false`. The ghost node at `row = -1` is a Task 4 concern.
-
----
-
-## 5. UI & Wayland Specifics (`libcosmic`)
-
-**The 3-Window Router (`src/ui/mod.rs`):**
-
-`cosmic::Application::view` routes on `window::Id`:
-
-1. `id == self.core.main_window_id()` -> Applet icon. Colored dot when `has_uncommitted_changes` is true.
-2. `Some(id) == self.popup_id` -> Interactive detailed view.
-3. `Some(id) == self.hud_surface_id` -> HUD canvas.
-
-**Wayland Layer-Shell HUD (`src/ui/hud_view.rs`):**
-
-- Request the surface with `Layer::Bottom`, `KeyboardInteractivity::None`, and `Anchor::TOP | Anchor::RIGHT`.
-- **Click-through:** once the window exists, set an empty input region so mouse clicks pass through to the desktop.
-- Render repos stacked vertically. Opacity `0.3` when a repo has had no commits and no file changes for 30 minutes.
-
-**Graph Rendering (`src/ui/graph_canvas.rs`):**
-
-- Draw nodes as circles.
-- If `has_uncommitted_changes == true`, draw a dashed, pulsating ghost node at `row = -1` above the current HEAD.
-- Draw edges as cubic Bézier curves (never sharp 90-degree lines).
-- Wrap rendering in `canvas::Cache`. Call `.clear()` only when the git backend reports an update.
-
----
-
-## 6. Execution Plan (Agent Tasks)
-
-Proceed sequentially. Do not start Task N+1 until Task N is fully implemented and passes `cargo check`.
-
-- [x] **Task 1: Project Scaffolding & Core Layout Logic.** Create `Cargo.toml`, set up the folder structure, and implement `layout.rs` with the structs and swimlane algorithm. Unit-test a branch/merge layout.
-- [x] **Task 2: Git Watcher & Parser.** Implement `src/git_backend/watcher.rs` (`notify`) and `parser.rs` (`gix`). Extract `Agent:` / `Co-authored-by:` trailers and detect uncommitted changes via `.git/index`. Connect them with `tokio::sync::mpsc`.
-- [x] **Task 3: Basic Applet UI & Config.** Implement `main.rs` and `config.rs`. Build the `libcosmic` applet icon and popup (no graph yet). `cosmic_config` saves and loads the repo list.
-- [x] **Task 4: Canvas Graph Renderer.** Implement `graph_canvas.rs`. Draw `DagLayout` on an `iced` canvas. Use `canvas::Cache`.
-- [x] **Task 5: Wayland HUD Surface.** Implement `hud_view.rs`. Request `Layer::Bottom`, apply the empty input region, and render the compact graphs. Git backend updates clear the UI caches.
+- Supervised by `systemd --user`.
+- Survives subshell exits and desktop unlocks.
+- Fully controllable via `systemctl --user {status,restart,stop} cosmic-applet-git-hud`.

@@ -41,3 +41,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Production Distribution, Flatpak Packaging, and Installation Automation (Task 9)**
   *Link: [./tracks/distribution_packaging_flatpak_20261106/](./tracks/distribution_packaging_flatpak_20261106/)*
+
+---
+
+- [x] **Track: Comprehensive Documentation, Architecture Refinement, and README Overhaul (Task 10)**
+  *Link: [./tracks/documentation_readme_update_20261106/](./tracks/documentation_readme_update_20261106/)*
