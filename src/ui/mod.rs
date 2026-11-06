@@ -24,7 +24,9 @@ use crate::config::{load_config, save_config, APP_ID};
 use crate::git_backend::watcher::RepoWatcher;
 use crate::git_backend::{spawn_repo_pipeline, RepoUpdate};
 use crate::ipc::{cleanup_settings_socket, cleanup_socket, spawn_ipc_listener, IpcCommand};
-use crate::model::{DagLayout, GitHudConfig, HudPosition, WatchedRepo};
+use crate::model::{
+    color_to_hsv, hsv_to_hex, parse_hex_color, DagLayout, GitHudConfig, HudPosition, WatchedRepo,
+};
 
 pub mod graph_canvas;
 pub mod hud_view;
@@ -47,6 +49,12 @@ pub struct AppFlags {
     pub open_settings_on_start: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ColorTarget {
+    Repo(usize),
+    HudBg,
+}
+
 pub struct GitHudApp {
     pub core: Core,
     pub popup_id: Option<Id>,
@@ -59,6 +67,9 @@ pub struct GitHudApp {
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
     pub client_error: Option<String>,
+    pub active_color_target: Option<ColorTarget>,
+    pub color_hue: f32,
+    pub color_hex_input: String,
 }
 
 #[derive(Clone, Debug)]
@@ -80,6 +91,12 @@ pub enum Message {
     ToggleColorCommitText(bool),
     ToggleHudBubbleBg(bool),
     SetHudBgColor(String),
+    OpenColorPicker(ColorTarget),
+    CloseColorPicker,
+    SetColorHue(f32),
+    SetColorHexInput(String),
+    SelectColorSwatch(String),
+    ResetTargetColor,
     SetGitClientCmd(String),
     SetGitClientCandidate(String),
     ClearClientError,
@@ -291,6 +308,9 @@ impl cosmic::Application for GitHudApp {
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
             client_error: None,
+            active_color_target: None,
+            color_hue: 120.0,
+            color_hex_input: String::new(),
         };
 
         // Spawn Freedesktop StatusNotifierItem (SNI) tray on D-Bus
@@ -499,6 +519,106 @@ impl cosmic::Application for GitHudApp {
             Message::SetHudBgColor(color) => {
                 self.config.hud_bg_color = Some(color);
                 let _ = save_config(&self.config);
+            }
+            Message::OpenColorPicker(target) => {
+                let current_hex = match target {
+                    ColorTarget::Repo(idx) => self
+                        .config
+                        .repos
+                        .get(idx)
+                        .and_then(|r| r.color.clone())
+                        .unwrap_or_else(|| "#4ade80".to_string()),
+                    ColorTarget::HudBg => self
+                        .config
+                        .hud_bg_color
+                        .clone()
+                        .unwrap_or_else(|| "#14141ed9".to_string()),
+                };
+                let (h, _, _) =
+                    parse_hex_color(&current_hex).map(color_to_hsv).unwrap_or((120.0, 1.0, 1.0));
+                self.active_color_target = Some(target);
+                self.color_hue = h;
+                self.color_hex_input = current_hex;
+            }
+            Message::CloseColorPicker => {
+                self.active_color_target = None;
+            }
+            Message::SetColorHue(hue) => {
+                self.color_hue = hue;
+                let hex = hsv_to_hex(hue, 0.85, 0.95);
+                self.color_hex_input = hex.clone();
+                match self.active_color_target {
+                    Some(ColorTarget::Repo(idx)) => {
+                        if let Some(repo) = self.config.repos.get_mut(idx) {
+                            repo.color = Some(hex);
+                            let _ = save_config(&self.config);
+                        }
+                    }
+                    Some(ColorTarget::HudBg) => {
+                        self.config.hud_bg_color = Some(hex);
+                        let _ = save_config(&self.config);
+                    }
+                    None => {}
+                }
+            }
+            Message::SetColorHexInput(input) => {
+                self.color_hex_input = input.clone();
+                if let Some(parsed) = parse_hex_color(&input) {
+                    let (h, _, _) = color_to_hsv(parsed);
+                    self.color_hue = h;
+                    match self.active_color_target {
+                        Some(ColorTarget::Repo(idx)) => {
+                            if let Some(repo) = self.config.repos.get_mut(idx) {
+                                repo.color = Some(input);
+                                let _ = save_config(&self.config);
+                            }
+                        }
+                        Some(ColorTarget::HudBg) => {
+                            self.config.hud_bg_color = Some(input);
+                            let _ = save_config(&self.config);
+                        }
+                        None => {}
+                    }
+                }
+            }
+            Message::SelectColorSwatch(hex) => {
+                self.color_hex_input = hex.clone();
+                if let Some(parsed) = parse_hex_color(&hex) {
+                    let (h, _, _) = color_to_hsv(parsed);
+                    self.color_hue = h;
+                }
+                match self.active_color_target {
+                    Some(ColorTarget::Repo(idx)) => {
+                        if let Some(repo) = self.config.repos.get_mut(idx) {
+                            repo.color = Some(hex);
+                            let _ = save_config(&self.config);
+                        }
+                    }
+                    Some(ColorTarget::HudBg) => {
+                        self.config.hud_bg_color = Some(hex);
+                        let _ = save_config(&self.config);
+                    }
+                    None => {}
+                }
+            }
+            Message::ResetTargetColor => {
+                match self.active_color_target {
+                    Some(ColorTarget::Repo(idx)) => {
+                        if let Some(repo) = self.config.repos.get_mut(idx) {
+                            repo.color = None;
+                            let _ = save_config(&self.config);
+                        }
+                        self.color_hex_input = "#60a5fa".to_string();
+                        self.color_hue = 210.0;
+                    }
+                    Some(ColorTarget::HudBg) => {
+                        self.config.hud_bg_color = None;
+                        let _ = save_config(&self.config);
+                        self.color_hex_input = "#14141ed9".to_string();
+                        self.color_hue = 240.0;
+                    }
+                    None => {}
+                }
             }
             Message::SetGitClientCmd(cmd) => {
                 let trimmed = cmd.trim();

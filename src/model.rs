@@ -69,14 +69,80 @@ pub const REPO_COLOR_PRESETS: &[(&str, &str)] = &[
     ("Pink", "#f472b6"),
 ];
 
-/// Curated background presets for the HUD commit bubble backdrop.
-pub const HUD_BG_PRESETS: &[(&str, &str)] = &[
-    ("Dark Glass", "#14141ed9"),
-    ("Slate", "#1e293bd9"),
-    ("Pitch Black", "#050505f0"),
-    ("Midnight", "#0f172af0"),
-    ("Charcoal", "#262626e6"),
+/// 64 curated color swatches across an 8x8 rainbow spectrum plus neutrals.
+pub const SWATCH_GRID_64: &[&str] = &[
+    // Row 1: Light Pastel
+    "#fca5a5", "#fdba74", "#fde047", "#86efac", "#67e8f9", "#93c5fd", "#c4b5fd", "#f472b6",
+    // Row 2: Vibrant Bright
+    "#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899",
+    // Row 3: Rich Primary
+    "#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#0891b2", "#2563eb", "#7c3aed", "#db2777",
+    // Row 4: Deep Neon
+    "#b91c1c", "#c2410c", "#a16207", "#15803d", "#0e7490", "#1d4ed8", "#6d28d9", "#be185d",
+    // Row 5: Deep Dark
+    "#991b1b", "#9a3412", "#854d0e", "#166534", "#155e75", "#1e40af", "#5b21b6", "#9d174d",
+    // Row 6: Earth / Muted
+    "#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#1e3a8a", "#4c1d95", "#831843",
+    // Row 7: Night Glass
+    "#450a0a", "#431407", "#422006", "#052e16", "#083344", "#172554", "#2e1065", "#500724",
+    // Row 8: Monochrome Grayscale
+    "#ffffff", "#cbd5e1", "#94a3b8", "#64748b", "#475569", "#334155", "#1e293b", "#0f172a",
 ];
+
+/// Converts HSV (hue 0..=360, saturation 0..=1, value 0..=1) into a `#RRGGBB` hex string.
+#[must_use]
+pub fn hsv_to_hex(h: f32, s: f32, v: f32) -> String {
+    let c = v * s;
+    let h_prime = h.rem_euclid(360.0) / 60.0;
+    let x = c * (1.0 - ((h_prime % 2.0) - 1.0).abs());
+    let m = v - c;
+
+    let (r1, g1, b1) = if h_prime < 1.0 {
+        (c, x, 0.0)
+    } else if h_prime < 2.0 {
+        (x, c, 0.0)
+    } else if h_prime < 3.0 {
+        (0.0, c, x)
+    } else if h_prime < 4.0 {
+        (0.0, x, c)
+    } else if h_prime < 5.0 {
+        (x, 0.0, c)
+    } else {
+        (c, 0.0, x)
+    };
+
+    let r = ((r1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
+    let g = ((g1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
+    let b = ((b1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// Extracts Hue, Saturation, and Value from a [`cosmic::iced::Color`].
+#[must_use]
+pub fn color_to_hsv(c: cosmic::iced::Color) -> (f32, f32, f32) {
+    let r = c.r;
+    let g = c.g;
+    let b = c.b;
+
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let delta = max - min;
+
+    let h = if delta <= 0.00001 {
+        0.0
+    } else if (max - r).abs() < 0.00001 {
+        60.0 * (((g - b) / delta).rem_euclid(6.0))
+    } else if (max - g).abs() < 0.00001 {
+        60.0 * (((b - r) / delta) + 2.0)
+    } else {
+        60.0 * (((r - g) / delta) + 4.0)
+    };
+
+    let s = if max <= 0.00001 { 0.0 } else { delta / max };
+    let v = max;
+
+    (h, s, v)
+}
 
 /// Parses a 6-digit (`#RRGGBB`) or 8-digit (`#RRGGBBAA`) hex string into [`cosmic::iced::Color`].
 #[must_use]
@@ -145,4 +211,33 @@ pub struct DagLayout {
     pub edges: Vec<GraphEdge>,
     pub has_uncommitted_changes: bool,
     pub max_lanes: usize,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn swatch_grid_has_sixty_four_entries() {
+        assert_eq!(SWATCH_GRID_64.len(), 64);
+        for hex in SWATCH_GRID_64 {
+            assert!(
+                parse_hex_color(hex).is_some(),
+                "swatch {hex} should parse as valid color"
+            );
+        }
+    }
+
+    #[test]
+    fn hsv_conversion_roundtrip() {
+        assert_eq!(hsv_to_hex(0.0, 1.0, 1.0), "#ff0000");
+        assert_eq!(hsv_to_hex(120.0, 1.0, 1.0), "#00ff00");
+        assert_eq!(hsv_to_hex(240.0, 1.0, 1.0), "#0000ff");
+
+        let red = cosmic::iced::Color::from_rgb(1.0, 0.0, 0.0);
+        let (h, s, v) = color_to_hsv(red);
+        assert!((h - 0.0).abs() < 0.01);
+        assert!((s - 1.0).abs() < 0.01);
+        assert!((v - 1.0).abs() < 0.01);
+    }
 }

@@ -7,13 +7,13 @@
 
 use cosmic::iced::Length;
 use cosmic::widget::{
-    button, column, container, row, scrollable, settings, text, text_input, toggler,
+    button, column, container, row, scrollable, settings, slider, text, text_input, toggler,
 };
 use cosmic::Element;
 
-use crate::model::{parse_hex_color, HudPosition, HUD_BG_PRESETS, REPO_COLOR_PRESETS};
+use crate::model::{parse_hex_color, HudPosition, SWATCH_GRID_64};
 use crate::ui::graph_canvas::view_graph;
-use crate::ui::{GitHudApp, Message};
+use crate::ui::{ColorTarget, GitHudApp, Message};
 
 /// Build the full settings interface content.
 #[allow(clippy::too_many_lines)]
@@ -108,27 +108,29 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
 
     if app.config.hud_bubble_bg {
         let current_bg = app.config.hud_bg_color.as_deref().unwrap_or("#14141ed9");
-        let mut bg_chips = row![].spacing(8);
+        let bg_color = parse_hex_color(current_bg)
+            .unwrap_or(cosmic::iced::Color::from_rgba(0.08, 0.08, 0.12, 0.85));
 
-        for &(name, hex) in HUD_BG_PRESETS {
-            let is_selected = current_bg == hex;
-            let label = if is_selected {
-                format!("● {name}")
-            } else {
-                name.to_string()
-            };
+        let is_picker_open = app.active_color_target == Some(ColorTarget::HudBg);
+        let bg_btn_content = row![
+            text("●").size(14).class(bg_color),
+            text(" Backdrop Color").size(12)
+        ]
+        .spacing(6);
 
-            let chip = if is_selected {
-                button::suggested(label).on_press(Message::SetHudBgColor(hex.to_string()))
-            } else {
-                button::standard(label).on_press(Message::SetHudBgColor(hex.to_string()))
-            };
-            bg_chips = bg_chips.push(chip);
-        }
+        let bg_color_btn = if is_picker_open {
+            button::custom(bg_btn_content)
+                .class(cosmic::theme::Button::Suggested)
+                .on_press(Message::CloseColorPicker)
+        } else {
+            button::custom(bg_btn_content)
+                .class(cosmic::theme::Button::Standard)
+                .on_press(Message::OpenColorPicker(ColorTarget::HudBg))
+        };
 
         hud_appearance = hud_appearance.add(settings::item(
             "Backdrop Color Tint:",
-            container(bg_chips).padding(4),
+            container(bg_color_btn).padding(4),
         ));
     }
     sections = sections.push(hud_appearance);
@@ -216,25 +218,22 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
                 .and_then(parse_hex_color)
                 .unwrap_or(cosmic::iced::Color::from_rgb(0.4, 0.75, 1.0));
 
-            let color_preview = text("●").size(14).class(repo_color);
+            let is_picker_open = app.active_color_target == Some(ColorTarget::Repo(idx));
+            let color_btn_content = row![
+                text("●").size(14).class(repo_color),
+                text(" Color").size(12)
+            ]
+            .spacing(4);
 
-            let mut color_chips = row![].spacing(4).align_y(cosmic::iced::Alignment::Center);
-            for &(name, hex) in REPO_COLOR_PRESETS {
-                let is_selected = repo.color.as_deref() == Some(hex);
-                let label = if is_selected {
-                    format!("● {name}")
-                } else {
-                    name.to_string()
-                };
-                let btn = if is_selected {
-                    button::suggested(label)
-                        .on_press(Message::SetRepoColor(idx, Some(hex.to_string())))
-                } else {
-                    button::standard(label)
-                        .on_press(Message::SetRepoColor(idx, Some(hex.to_string())))
-                };
-                color_chips = color_chips.push(btn);
-            }
+            let color_btn = if is_picker_open {
+                button::custom(color_btn_content)
+                    .class(cosmic::theme::Button::Suggested)
+                    .on_press(Message::CloseColorPicker)
+            } else {
+                button::custom(color_btn_content)
+                    .class(cosmic::theme::Button::Standard)
+                    .on_press(Message::OpenColorPicker(ColorTarget::Repo(idx)))
+            };
 
             let hud_toggle = toggler(repo.show_on_hud)
                 .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
@@ -245,15 +244,14 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
             let remove_btn = button::destructive("✕").on_press(Message::RemoveRepo(idx));
 
             let controls = row![
-                color_preview,
-                color_chips,
+                color_btn,
                 status_badge,
                 text("HUD:").size(12),
                 hud_toggle,
                 open_btn,
                 remove_btn,
             ]
-            .spacing(6)
+            .spacing(8)
             .align_y(cosmic::iced::Alignment::Center);
 
             let item_row = settings::item::builder(&repo.name)
@@ -269,6 +267,125 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
         ));
     }
     sections = sections.push(repo_section);
+
+    // Color Picker Section (opens when a repo or HUD background color is clicked)
+    if let Some(target) = app.active_color_target {
+        let (target_title, current_hex) = match target {
+            ColorTarget::Repo(idx) => {
+                let name = app
+                    .config
+                    .repos
+                    .get(idx)
+                    .map(|r| r.name.as_str())
+                    .unwrap_or("Repository");
+                let hex = app
+                    .config
+                    .repos
+                    .get(idx)
+                    .and_then(|r| r.color.clone())
+                    .unwrap_or_else(|| "#4ade80".to_string());
+                (format!("Color Picker: {name}"), hex)
+            }
+            ColorTarget::HudBg => {
+                let hex = app
+                    .config
+                    .hud_bg_color
+                    .clone()
+                    .unwrap_or_else(|| "#14141ed9".to_string());
+                ("Color Picker: HUD Bubble Backdrop".to_string(), hex)
+            }
+        };
+
+        let current_color = parse_hex_color(&current_hex)
+            .unwrap_or(cosmic::iced::Color::from_rgb(0.4, 0.75, 1.0));
+
+        let preview_badge = row![
+            text("●").size(24).class(current_color),
+            text(current_hex.clone()).size(14),
+        ]
+        .spacing(8)
+        .align_y(cosmic::iced::Alignment::Center);
+
+        let hex_input = text_input("#RRGGBB", &app.color_hex_input)
+            .on_input(Message::SetColorHexInput)
+            .width(Length::Fixed(120.0));
+
+        let reset_btn = button::standard("Default").on_press(Message::ResetTargetColor);
+        let done_btn = button::suggested("Done").on_press(Message::CloseColorPicker);
+
+        let top_controls = row![
+            preview_badge,
+            cosmic::widget::space::horizontal(),
+            hex_input,
+            reset_btn,
+            done_btn,
+        ]
+        .spacing(8)
+        .align_y(cosmic::iced::Alignment::Center);
+
+        // Rainbow Hue Slider (0.0 ..= 360.0)
+        let hue_slider = slider(0.0..=360.0, app.color_hue, Message::SetColorHue)
+            .step(1.0)
+            .width(Length::Fill);
+
+        let rainbow_row = column![
+            text(format!(
+                "Rainbow Strip Hue Slider ({:.0}° - drag to sweep full spectrum):",
+                app.color_hue
+            ))
+            .size(12),
+            hue_slider,
+        ]
+        .spacing(6);
+
+        // 64-Swatch Grid (8 columns x 8 rows)
+        let mut swatch_col = column![].spacing(3);
+        for chunk in SWATCH_GRID_64.chunks(8) {
+            let mut swatch_row = row![].spacing(3);
+            for &hex in chunk {
+                let is_active = current_hex.eq_ignore_ascii_case(hex);
+                let swatch_color = parse_hex_color(hex).unwrap_or(cosmic::iced::Color::WHITE);
+
+                let swatch_content = text("●").size(15).class(swatch_color);
+                let chip = if is_active {
+                    button::custom(swatch_content)
+                        .class(cosmic::theme::Button::Suggested)
+                        .padding([2, 6])
+                        .on_press(Message::SelectColorSwatch(hex.to_string()))
+                } else {
+                    button::custom(swatch_content)
+                        .class(cosmic::theme::Button::Standard)
+                        .padding([2, 6])
+                        .on_press(Message::SelectColorSwatch(hex.to_string()))
+                };
+                swatch_row = swatch_row.push(chip);
+            }
+            swatch_col = swatch_col.push(swatch_row);
+        }
+
+        let swatches_block = column![
+            text("64 Color Swatches (8x8 palette grid - click to select):").size(12),
+            swatch_col,
+        ]
+        .spacing(6);
+
+        let picker_section = settings::section()
+            .title(target_title)
+            .add(settings::item(
+                "Current Color & Custom Hex:",
+                container(top_controls).padding(4),
+            ))
+            .add(settings::item(
+                "Rainbow Hue Strip:",
+                container(rainbow_row).padding(4),
+            ))
+            .add(settings::item(
+                "Palette Swatches:",
+                container(swatches_block).padding(4),
+            ));
+
+        sections = sections.push(picker_section);
+    }
 
     // 5. Active Repo Commit Graph Section
     if let Some(active_repo) = app.config.repos.get(app.active_repo_idx) {
