@@ -12,6 +12,7 @@ use cosmic::iced::Length;
 use cosmic::widget::{column, container, row, text};
 use cosmic::Element;
 
+use crate::model::HudPosition;
 use crate::ui::{GitHudApp, Message};
 
 pub const FRESH_BUBBLE_DURATION: Duration = Duration::from_secs(10);
@@ -68,8 +69,40 @@ pub fn format_recency(elapsed_secs: u64) -> String {
 /// Render the stacked desktop HUD view containing all enabled repositories.
 pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
     let now = Instant::now();
-    let mut hud_column = column![].spacing(8).padding(8);
+    let position = app.config.position;
 
+    let (horiz_align, vert_align) = match position {
+        HudPosition::TopLeft | HudPosition::CenterLeft | HudPosition::BottomLeft => (
+            cosmic::iced::alignment::Horizontal::Left,
+            match position {
+                HudPosition::TopLeft => cosmic::iced::alignment::Vertical::Top,
+                HudPosition::BottomLeft => cosmic::iced::alignment::Vertical::Bottom,
+                _ => cosmic::iced::alignment::Vertical::Center,
+            },
+        ),
+        HudPosition::TopRight | HudPosition::CenterRight | HudPosition::BottomRight => (
+            cosmic::iced::alignment::Horizontal::Right,
+            match position {
+                HudPosition::TopRight => cosmic::iced::alignment::Vertical::Top,
+                HudPosition::BottomRight => cosmic::iced::alignment::Vertical::Bottom,
+                _ => cosmic::iced::alignment::Vertical::Center,
+            },
+        ),
+        HudPosition::TopCenter => (
+            cosmic::iced::alignment::Horizontal::Center,
+            cosmic::iced::alignment::Vertical::Top,
+        ),
+        HudPosition::BottomCenter => (
+            cosmic::iced::alignment::Horizontal::Center,
+            cosmic::iced::alignment::Vertical::Bottom,
+        ),
+        HudPosition::Center => (
+            cosmic::iced::alignment::Horizontal::Center,
+            cosmic::iced::alignment::Vertical::Center,
+        ),
+    };
+
+    let mut hud_column = column![].spacing(6).padding(4).align_x(horiz_align);
     let mut any_visible = false;
 
     for repo in &app.config.repos {
@@ -129,7 +162,12 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
         return container(column![]).into();
     }
 
-    container(hud_column).width(Length::Fixed(420.0)).into()
+    container(hud_column)
+        .width(Length::Fixed(420.0))
+        .height(Length::Fixed(220.0))
+        .align_x(horiz_align)
+        .align_y(vert_align)
+        .into()
 }
 
 #[cfg(test)]

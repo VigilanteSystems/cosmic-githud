@@ -63,6 +63,8 @@ pub enum Message {
     QuitApp,
 }
 
+pub const RIM_MARGIN: i32 = 8;
+
 /// Map [`HudPosition`] enum to Wayland layer-shell anchor and screen margins.
 #[must_use]
 pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin) {
@@ -70,8 +72,8 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
         HudPosition::TopRight => (
             Anchor::TOP | Anchor::RIGHT,
             IcedMargin {
-                top: 36,
-                right: 20,
+                top: RIM_MARGIN,
+                right: RIM_MARGIN,
                 bottom: 0,
                 left: 0,
             },
@@ -79,18 +81,18 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
         HudPosition::TopLeft => (
             Anchor::TOP | Anchor::LEFT,
             IcedMargin {
-                top: 36,
+                top: RIM_MARGIN,
                 right: 0,
                 bottom: 0,
-                left: 20,
+                left: RIM_MARGIN,
             },
         ),
         HudPosition::BottomRight => (
             Anchor::BOTTOM | Anchor::RIGHT,
             IcedMargin {
                 top: 0,
-                right: 20,
-                bottom: 36,
+                right: RIM_MARGIN,
+                bottom: RIM_MARGIN,
                 left: 0,
             },
         ),
@@ -99,8 +101,8 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
             IcedMargin {
                 top: 0,
                 right: 0,
-                bottom: 36,
-                left: 20,
+                bottom: RIM_MARGIN,
+                left: RIM_MARGIN,
             },
         ),
         HudPosition::CenterLeft => (
@@ -109,14 +111,14 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
                 top: 0,
                 right: 0,
                 bottom: 0,
-                left: 20,
+                left: RIM_MARGIN,
             },
         ),
         HudPosition::CenterRight => (
             Anchor::RIGHT,
             IcedMargin {
                 top: 0,
-                right: 20,
+                right: RIM_MARGIN,
                 bottom: 0,
                 left: 0,
             },
@@ -124,7 +126,7 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
         HudPosition::TopCenter => (
             Anchor::TOP,
             IcedMargin {
-                top: 36,
+                top: RIM_MARGIN,
                 right: 0,
                 bottom: 0,
                 left: 0,
@@ -135,7 +137,7 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
             IcedMargin {
                 top: 0,
                 right: 0,
-                bottom: 36,
+                bottom: RIM_MARGIN,
                 left: 0,
             },
         ),
@@ -534,40 +536,42 @@ mod tests {
         let (top_right, margin_tr) = position_to_layer_settings(HudPosition::TopRight);
         assert!(top_right.contains(Anchor::TOP));
         assert!(top_right.contains(Anchor::RIGHT));
-        assert_eq!(margin_tr.top, 36);
-        assert_eq!(margin_tr.right, 20);
+        assert_eq!(margin_tr.top, RIM_MARGIN);
+        assert_eq!(margin_tr.right, RIM_MARGIN);
 
         let (top_left, margin_tl) = position_to_layer_settings(HudPosition::TopLeft);
         assert!(top_left.contains(Anchor::TOP));
         assert!(top_left.contains(Anchor::LEFT));
-        assert_eq!(margin_tl.top, 36);
-        assert_eq!(margin_tl.left, 20);
+        assert_eq!(margin_tl.top, RIM_MARGIN);
+        assert_eq!(margin_tl.left, RIM_MARGIN);
 
         let (bottom_right, margin_br) = position_to_layer_settings(HudPosition::BottomRight);
         assert!(bottom_right.contains(Anchor::BOTTOM));
         assert!(bottom_right.contains(Anchor::RIGHT));
-        assert_eq!(margin_br.bottom, 36);
+        assert_eq!(margin_br.bottom, RIM_MARGIN);
+        assert_eq!(margin_br.right, RIM_MARGIN);
 
         let (bottom_left, margin_bl) = position_to_layer_settings(HudPosition::BottomLeft);
         assert!(bottom_left.contains(Anchor::BOTTOM));
         assert!(bottom_left.contains(Anchor::LEFT));
-        assert_eq!(margin_bl.bottom, 36);
+        assert_eq!(margin_bl.bottom, RIM_MARGIN);
+        assert_eq!(margin_bl.left, RIM_MARGIN);
 
         let (center_left, margin_cl) = position_to_layer_settings(HudPosition::CenterLeft);
         assert_eq!(center_left, Anchor::LEFT);
-        assert_eq!(margin_cl.left, 20);
+        assert_eq!(margin_cl.left, RIM_MARGIN);
 
         let (center_right, margin_cr) = position_to_layer_settings(HudPosition::CenterRight);
         assert_eq!(center_right, Anchor::RIGHT);
-        assert_eq!(margin_cr.right, 20);
+        assert_eq!(margin_cr.right, RIM_MARGIN);
 
         let (top_center, margin_tc) = position_to_layer_settings(HudPosition::TopCenter);
         assert_eq!(top_center, Anchor::TOP);
-        assert_eq!(margin_tc.top, 36);
+        assert_eq!(margin_tc.top, RIM_MARGIN);
 
         let (bottom_center, margin_bc) = position_to_layer_settings(HudPosition::BottomCenter);
         assert_eq!(bottom_center, Anchor::BOTTOM);
-        assert_eq!(margin_bc.bottom, 36);
+        assert_eq!(margin_bc.bottom, RIM_MARGIN);
 
         let (center, margin_c) = position_to_layer_settings(HudPosition::Center);
         assert_eq!(center, Anchor::empty());
