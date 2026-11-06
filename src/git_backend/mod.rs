@@ -20,6 +20,7 @@ pub mod watcher;
 pub struct RepoUpdate {
     pub repo_path: PathBuf,
     pub layout: DagLayout,
+    pub is_initial: bool,
 }
 
 /// Start an event-driven background pipeline for a repository.
@@ -38,6 +39,7 @@ pub fn spawn_repo_pipeline(
         let _ = update_tx.try_send(RepoUpdate {
             repo_path: repo_path.clone(),
             layout,
+            is_initial: true,
         });
     }
 
@@ -59,6 +61,7 @@ pub fn spawn_repo_pipeline(
                     .send(RepoUpdate {
                         repo_path: path_clone.clone(),
                         layout,
+                        is_initial: false,
                     })
                     .await
                     .is_err()
@@ -121,6 +124,7 @@ mod tests {
             .expect("initial Some");
         assert_eq!(initial.layout.nodes.len(), 1);
         assert!(!initial.layout.has_uncommitted_changes);
+        assert!(initial.is_initial);
 
         // Edit file to cause dirty status
         std::fs::write(path.join("README.md"), "# Modified").expect("modify");
@@ -137,5 +141,6 @@ mod tests {
             .expect("next timeout")
             .expect("next Some");
         assert!(next_update.layout.has_uncommitted_changes);
+        assert!(!next_update.is_initial);
     }
 }

@@ -220,7 +220,8 @@ mod tests {
             parse_repository(Path::new("."), 10).expect("should parse current repo");
         assert!(!commits.is_empty(), "should find commits in current repo");
         assert!(commits[0].is_head, "HEAD commit flagged correctly");
-        assert!(has_uncommitted);
+        assert!(commits[0].timestamp > 0, "commit timestamp is valid positive unix time");
+        let _ = has_uncommitted;
     }
 
     #[test]

@@ -61,8 +61,16 @@ pub fn format_recency(elapsed_secs: u64) -> String {
         format!("{elapsed_secs}s ago")
     } else if elapsed_secs < 3600 {
         format!("{}m ago", elapsed_secs / 60)
-    } else {
+    } else if elapsed_secs < 86400 {
         format!("{}h ago", elapsed_secs / 3600)
+    } else if elapsed_secs < 86400 * 7 {
+        format!("{}d ago", elapsed_secs / 86400)
+    } else if elapsed_secs < 86400 * 30 {
+        format!("{}w ago", elapsed_secs / (86400 * 7))
+    } else if elapsed_secs < 86400 * 365 {
+        format!("{}mo ago", elapsed_secs / (86400 * 30))
+    } else {
+        format!("{}y ago", elapsed_secs / (86400 * 365))
     }
 }
 
@@ -150,13 +158,25 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
 
                 let dot_widget = text(status_dot).size(11).class(repo_color);
 
+                let now_unix = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs() as i64)
+                    .unwrap_or(0);
+
+                let recency_str = if commit.timestamp > 0 {
+                    let commit_age = now_unix.saturating_sub(commit.timestamp) as u64;
+                    format_recency(commit_age)
+                } else {
+                    format_recency(elapsed)
+                };
+
                 let bubble_content = if app.config.color_commit_text {
                     row![
                         dot_widget,
                         text(short_hash).size(10).class(repo_color),
                         text(agent_str).size(11).class(repo_color),
                         text(summary_clean).size(11).class(repo_color),
-                        text(format_recency(elapsed)).size(10).class(repo_color),
+                        text(recency_str).size(10).class(repo_color),
                     ]
                     .spacing(6)
                 } else {
@@ -165,7 +185,7 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                         text(short_hash).size(10),
                         text(agent_str).size(11),
                         text(summary_clean).size(11),
-                        text(format_recency(elapsed)).size(10),
+                        text(recency_str).size(10),
                     ]
                     .spacing(6)
                 };
@@ -246,5 +266,9 @@ mod tests {
         assert_eq!(format_recency(42), "42s ago");
         assert_eq!(format_recency(180), "3m ago");
         assert_eq!(format_recency(7200), "2h ago");
+        assert_eq!(format_recency(86400 * 2), "2d ago");
+        assert_eq!(format_recency(86400 * 14), "2w ago");
+        assert_eq!(format_recency(86400 * 60), "2mo ago");
+        assert_eq!(format_recency(86400 * 400), "1y ago");
     }
 }

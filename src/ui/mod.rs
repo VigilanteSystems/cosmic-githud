@@ -85,6 +85,7 @@ pub enum Message {
     ClearClientError,
     LaunchExternalClient(PathBuf),
     Ipc(IpcCommand),
+    Tick,
     QuitApp,
 }
 
@@ -405,8 +406,25 @@ impl cosmic::Application for GitHudApp {
                 return cosmic::task::message(cosmic::Action::Surface(action));
             }
             Message::RepoUpdated(update) => {
-                self.last_activity
-                    .insert(update.repo_path.clone(), Instant::now());
+                if !update.is_initial {
+                    self.last_activity
+                        .insert(update.repo_path.clone(), Instant::now());
+                } else if let Some(first_node) = update.layout.nodes.first() {
+                    let now_unix = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_secs() as i64)
+                        .unwrap_or(0);
+                    let commit_age = now_unix.saturating_sub(first_node.commit.timestamp);
+                    if commit_age < 60 {
+                        let offset = std::time::Duration::from_secs(commit_age as u64);
+                        self.last_activity.insert(
+                            update.repo_path.clone(),
+                            Instant::now()
+                                .checked_sub(offset)
+                                .unwrap_or_else(Instant::now),
+                        );
+                    }
+                }
                 self.repos_data.insert(update.repo_path, update.layout);
             }
             Message::ToggleHud(idx, enabled) => {
@@ -590,11 +608,16 @@ impl cosmic::Application for GitHudApp {
                 }
                 IpcCommand::Ping => {}
             },
+            Message::Tick => {}
             Message::QuitApp => {
                 terminate_all_instances();
             }
         }
         Task::none()
+    }
+
+    fn subscription(&self) -> cosmic::iced::Subscription<Self::Message> {
+        cosmic::iced::time::every(std::time::Duration::from_secs(1)).map(|_| Message::Tick)
     }
 
     fn view(&self) -> Element<'_, Message> {
