@@ -53,22 +53,28 @@ pub fn calculate_repo_opacity(last_active: Option<Instant>, now: Instant) -> f32
 }
 
 /// Format elapsed seconds into human-readable calm recency.
+///
+/// Follows standard duration units:
+/// - sec: seconds
+/// - min: minutes
+/// - h: hours
+/// - d: days
+/// - m: months
+/// - y: years
 #[must_use]
 pub fn format_recency(elapsed_secs: u64) -> String {
     if elapsed_secs < 10 {
         "just now".to_string()
     } else if elapsed_secs < 60 {
-        format!("{elapsed_secs}s ago")
+        format!("{elapsed_secs}sec ago")
     } else if elapsed_secs < 3600 {
-        format!("{}m ago", elapsed_secs / 60)
+        format!("{}min ago", elapsed_secs / 60)
     } else if elapsed_secs < 86400 {
         format!("{}h ago", elapsed_secs / 3600)
-    } else if elapsed_secs < 86400 * 7 {
-        format!("{}d ago", elapsed_secs / 86400)
     } else if elapsed_secs < 86400 * 30 {
-        format!("{}w ago", elapsed_secs / (86400 * 7))
+        format!("{}d ago", elapsed_secs / 86400)
     } else if elapsed_secs < 86400 * 365 {
-        format!("{}mo ago", elapsed_secs / (86400 * 30))
+        format!("{}m ago", elapsed_secs / (86400 * 30))
     } else {
         format!("{}y ago", elapsed_secs / (86400 * 365))
     }
@@ -263,12 +269,12 @@ mod tests {
     #[test]
     fn formats_recency_human_readably() {
         assert_eq!(format_recency(5), "just now");
-        assert_eq!(format_recency(42), "42s ago");
-        assert_eq!(format_recency(180), "3m ago");
+        assert_eq!(format_recency(42), "42sec ago");
+        assert_eq!(format_recency(180), "3min ago");
         assert_eq!(format_recency(7200), "2h ago");
         assert_eq!(format_recency(86400 * 2), "2d ago");
-        assert_eq!(format_recency(86400 * 14), "2w ago");
-        assert_eq!(format_recency(86400 * 60), "2mo ago");
+        assert_eq!(format_recency(86400 * 25), "25d ago");
+        assert_eq!(format_recency(86400 * 60), "2m ago");
         assert_eq!(format_recency(86400 * 400), "1y ago");
     }
 }
