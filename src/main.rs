@@ -70,15 +70,16 @@ fn main() -> cosmic::iced::Result {
             && std::env::var("X_PRIVILEGED_WAYLAND_SOCKET").is_ok())
         || is_spawned_by_cosmic_panel();
 
-    if is_applet {
-        return cosmic::applet::run::<GitHudApp>(AppFlags::default());
-    }
-
-    // 3. Single-instance enforcement for desktop application
+    // 3. Single-instance enforcement: exactly one process allowed on the system
     let listener = match try_bind_primary() {
         Ok(l) => l,
         Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
-            // An instance is already running! Forward command and exit.
+            // An instance is already running!
+            if is_applet {
+                // Secondary monitor panel spawn: exit immediately so only ONE instance and ONE systray icon exist
+                std::process::exit(0);
+            }
+            // User launched from app menu or terminal: bring settings window to focus
             match send_command(IpcCommand::ShowSettings) {
                 Ok(_) => {
                     println!("Git HUD is already running. Brought settings window to focus.");
@@ -95,15 +96,19 @@ fn main() -> cosmic::iced::Result {
         }
     };
 
-    // 4. Primary instance starts here
+    let flags = AppFlags {
+        listener: Some(listener),
+        is_primary: true,
+    };
+
+    if is_applet {
+        return cosmic::applet::run::<GitHudApp>(flags);
+    }
+
+    // 3. Standalone launch
     let settings = cosmic::app::Settings::default()
         .exit_on_close(false)
         .is_daemon(true)
-        .size(cosmic::iced::Size::new(640.0, 720.0));
-    cosmic::app::run::<GitHudApp>(
-        settings,
-        AppFlags {
-            listener: Some(listener),
-        },
-    )
+        .size(cosmic::iced::Size::new(660.0, 720.0));
+    cosmic::app::run::<GitHudApp>(settings, flags)
 }
