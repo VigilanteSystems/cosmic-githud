@@ -41,8 +41,8 @@ pub fn save_config(cfg: &GitHudConfig) -> Result<(), cosmic_config::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
     use crate::model::WatchedRepo;
+    use std::path::PathBuf;
 
     #[test]
     fn default_config_sets_eight_commits() {

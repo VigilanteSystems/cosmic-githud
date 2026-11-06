@@ -46,10 +46,7 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
         let opacity = calculate_repo_opacity(last_active, now);
 
         let mut repo_block = column![].spacing(4);
-        repo_block = repo_block.push(
-            text(format!("● {}", repo.name))
-                .size(13)
-        );
+        repo_block = repo_block.push(text(format!("● {}", repo.name)).size(13));
 
         if let Some(layout) = app.repos_data.get(&repo.path) {
             let mut compact_layout = layout.clone();
@@ -68,9 +65,7 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
         hud_column = hud_column.push(text("Git HUD: No active repos configured for HUD").size(12));
     }
 
-    container(hud_column)
-        .width(Length::Fixed(440.0))
-        .into()
+    container(hud_column).width(Length::Fixed(440.0)).into()
 }
 
 #[cfg(test)]

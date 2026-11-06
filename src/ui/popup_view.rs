@@ -14,8 +14,10 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
 
     if app.config.repos.is_empty() {
         repo_list = repo_list.add(
-            container(text("No repositories watched yet. Add one to start tracking."))
-                .padding(12),
+            container(text(
+                "No repositories watched yet. Add one to start tracking.",
+            ))
+            .padding(12),
         );
     } else {
         for (idx, repo) in app.config.repos.iter().enumerate() {
@@ -30,16 +32,9 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
             let hud_toggle = toggler(repo.show_on_hud)
                 .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
 
-            let right_control = row![
-                status_badge,
-                hud_toggle
-            ]
-            .spacing(8);
+            let right_control = row![status_badge, hud_toggle].spacing(8);
 
-            let item = settings::item(
-                repo.name.clone(),
-                container(right_control),
-            );
+            let item = settings::item(repo.name.clone(), container(right_control));
 
             repo_list = repo_list.add(item);
         }
@@ -48,10 +43,7 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
     // Selected repo graph canvas deep-dive
     let mut commit_view = column![].spacing(6).padding(8);
     if let Some(active_repo) = app.config.repos.get(app.active_repo_idx) {
-        commit_view = commit_view.push(
-            text(format!("Git DAG: {}", active_repo.name))
-                .size(13)
-        );
+        commit_view = commit_view.push(text(format!("Git DAG: {}", active_repo.name)).size(13));
 
         if let Some(layout) = app.repos_data.get(&active_repo.path) {
             commit_view = commit_view.push(view_graph(layout.clone(), 1.0));

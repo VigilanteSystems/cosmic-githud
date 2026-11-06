@@ -104,7 +104,9 @@ pub fn parse_repository(
                 break;
             }
             let info = info.map_err(|e| ParserError::Walk(e.to_string()))?;
-            let commit = info.object().map_err(|e| ParserError::Walk(e.to_string()))?;
+            let commit = info
+                .object()
+                .map_err(|e| ParserError::Walk(e.to_string()))?;
 
             let commit_id_str = info.id.to_string();
             let is_head = head_id.as_ref().is_some_and(|h| *h == info.id);
@@ -152,7 +154,9 @@ pub fn check_uncommitted_changes(repo: &gix::Repository) -> Result<bool, ParserE
         Ok(c) => c,
         Err(_) => return Ok(false),
     };
-    let head_tree = head_commit.tree().map_err(|e| ParserError::Status(e.to_string()))?;
+    let head_tree = head_commit
+        .tree()
+        .map_err(|e| ParserError::Status(e.to_string()))?;
     let index = match repo.open_index() {
         Ok(idx) => idx,
         Err(_) => return Ok(false),
@@ -182,13 +186,20 @@ mod tests {
     #[test]
     fn parses_agent_trailer() {
         let msg = "feat: add super feature\n\nAgent: Claude-3.7-Sonnet";
-        assert_eq!(parse_agent_badge(msg), Some("Claude-3.7-Sonnet".to_string()));
+        assert_eq!(
+            parse_agent_badge(msg),
+            Some("Claude-3.7-Sonnet".to_string())
+        );
     }
 
     #[test]
     fn parses_co_authored_by_trailer() {
-        let msg = "fix: resolve deadlock\n\nCo-authored-by: Antigravity Agent <antigravity@google.com>";
-        assert_eq!(parse_agent_badge(msg), Some("Antigravity Agent".to_string()));
+        let msg =
+            "fix: resolve deadlock\n\nCo-authored-by: Antigravity Agent <antigravity@google.com>";
+        assert_eq!(
+            parse_agent_badge(msg),
+            Some("Antigravity Agent".to_string())
+        );
     }
 
     #[test]
@@ -205,7 +216,8 @@ mod tests {
 
     #[test]
     fn parses_current_git_repo_commits() {
-        let (commits, has_uncommitted) = parse_repository(Path::new("."), 10).expect("should parse current repo");
+        let (commits, has_uncommitted) =
+            parse_repository(Path::new("."), 10).expect("should parse current repo");
         assert!(!commits.is_empty(), "should find commits in current repo");
         assert!(commits[0].is_head, "HEAD commit flagged correctly");
         assert!(has_uncommitted);

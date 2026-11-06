@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Git HUD
+Comment=Event-driven Git DAG visualizer for the COSMIC panel and desktop HUD
+Exec=cosmic-applet-git-hud
+Icon=com.system76.CosmicAppletGitHud
+Terminal=false
+Type=Application
+StartupNotify=false
+Categories=COSMIC;Utility;Development;
+X-CosmicApplet=true

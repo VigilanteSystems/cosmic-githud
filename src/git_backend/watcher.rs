@@ -83,7 +83,12 @@ impl RepoWatcher {
                         }
                     }
 
-                    if event_tx.blocking_send(GitChanged { repo_path: repo_canonical.clone() }).is_err() {
+                    if event_tx
+                        .blocking_send(GitChanged {
+                            repo_path: repo_canonical.clone(),
+                        })
+                        .is_err()
+                    {
                         // Consumer channel dropped; terminate thread
                         break;
                     }

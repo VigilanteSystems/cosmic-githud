@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use cosmic::app::{Core, Task};
-use cosmic::iced::core::window;
 use cosmic::cctk::sctk::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
+use cosmic::iced::core::window;
 use cosmic::iced::runtime::platform_specific::wayland::layer_surface::{
     IcedMargin, SctkLayerSurfaceSettings,
 };
@@ -54,7 +54,9 @@ pub enum Message {
 impl GitHudApp {
     #[must_use]
     pub fn has_any_dirty_repo(&self) -> bool {
-        self.repos_data.values().any(|layout| layout.has_uncommitted_changes)
+        self.repos_data
+            .values()
+            .any(|layout| layout.has_uncommitted_changes)
     }
 }
 
@@ -115,13 +117,14 @@ impl cosmic::Application for GitHudApp {
             }
         }
 
-        let stream_task: Task<Message> = cosmic::task::stream(cosmic::iced::futures::stream::unfold(
-            update_rx,
-            |mut rx: tokio::sync::mpsc::Receiver<RepoUpdate>| async move {
-                let update = rx.recv().await?;
-                Some((Message::RepoUpdated(update), rx))
-            },
-        ));
+        let stream_task: Task<Message> =
+            cosmic::task::stream(cosmic::iced::futures::stream::unfold(
+                update_rx,
+                |mut rx: tokio::sync::mpsc::Receiver<RepoUpdate>| async move {
+                    let update = rx.recv().await?;
+                    Some((Message::RepoUpdated(update), rx))
+                },
+            ));
 
         // Create the transparent, click-through desktop HUD surface on Layer::Bottom
         let hud_action = app_layer_shell::<GitHudApp>(
@@ -170,7 +173,8 @@ impl cosmic::Application for GitHudApp {
                 return cosmic::task::message(cosmic::Action::Surface(action));
             }
             Message::RepoUpdated(update) => {
-                self.last_activity.insert(update.repo_path.clone(), Instant::now());
+                self.last_activity
+                    .insert(update.repo_path.clone(), Instant::now());
                 self.repos_data.insert(update.repo_path, update.layout);
             }
             Message::ToggleHud(idx, enabled) => {
@@ -203,7 +207,9 @@ impl cosmic::Application for GitHudApp {
                     self.repos_data.remove(&removed.path);
                     self.last_activity.remove(&removed.path);
                     let _ = save_config(&self.config);
-                    if self.active_repo_idx >= self.config.repos.len() && !self.config.repos.is_empty() {
+                    if self.active_repo_idx >= self.config.repos.len()
+                        && !self.config.repos.is_empty()
+                    {
                         self.active_repo_idx = self.config.repos.len() - 1;
                     }
                 }
@@ -244,20 +250,15 @@ impl cosmic::Application for GitHudApp {
                             };
                             popup_settings
                         },
-                        Some(Box::new(|state: &GitHudApp| {
-                            popup_view::view_popup(state)
-                        })),
+                        Some(Box::new(|state: &GitHudApp| popup_view::view_popup(state))),
                     ))
                 }
             });
 
         let applet_elem: Element<Message> = if is_dirty {
-            cosmic::widget::row![
-                icon_btn,
-                cosmic::widget::text("●").size(10)
-            ]
-            .align_y(cosmic::iced::Alignment::Center)
-            .into()
+            cosmic::widget::row![icon_btn, cosmic::widget::text("●").size(10)]
+                .align_y(cosmic::iced::Alignment::Center)
+                .into()
         } else {
             Element::from(icon_btn)
         };

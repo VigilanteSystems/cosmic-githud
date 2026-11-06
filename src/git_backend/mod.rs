@@ -49,17 +49,20 @@ pub fn spawn_repo_pipeline(
         while let Some(_event) = changed_rx.recv().await {
             let path = path_clone.clone();
             // Run gix parse in blocking threadpool to keep async runtime unblocked
-            let res = tokio::task::spawn_blocking(move || {
-                parse_repository(&path, max_commits)
-            }).await;
+            let res =
+                tokio::task::spawn_blocking(move || parse_repository(&path, max_commits)).await;
 
             if let Ok(Ok((commits, is_dirty))) = res {
                 let mut layout = compute_layout(commits);
                 layout.has_uncommitted_changes = is_dirty;
-                if update_tx.send(RepoUpdate {
-                    repo_path: path_clone.clone(),
-                    layout,
-                }).await.is_err() {
+                if update_tx
+                    .send(RepoUpdate {
+                        repo_path: path_clone.clone(),
+                        layout,
+                    })
+                    .await
+                    .is_err()
+                {
                     break;
                 }
             }

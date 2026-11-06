@@ -131,9 +131,7 @@ impl<Message> Program<Message, cosmic::Theme, cosmic::Renderer> for DagGraphCanv
                 let mut stroke_color = DEFAULT_PALETTE[edge.color_idx % DEFAULT_PALETTE.len()];
                 stroke_color.a *= self.opacity;
 
-                let stroke = Stroke::default()
-                    .with_color(stroke_color)
-                    .with_width(2.0);
+                let stroke = Stroke::default().with_color(stroke_color).with_width(2.0);
 
                 if edge.from_lane == edge.to_lane {
                     let path = Path::line(from_pos, to_pos);
@@ -176,7 +174,8 @@ impl<Message> Program<Message, cosmic::Theme, cosmic::Renderer> for DagGraphCanv
                 }
 
                 // Draw commit text
-                let text_x = config.origin_x + (self.layout.max_lanes + 1) as f32 * config.lane_width + 8.0;
+                let text_x =
+                    config.origin_x + (self.layout.max_lanes + 1) as f32 * config.lane_width + 8.0;
                 let short_hash = if node.commit.id.0.len() >= 7 {
                     &node.commit.id.0[..7]
                 } else {
@@ -215,21 +214,18 @@ impl<Message> Program<Message, cosmic::Theme, cosmic::Renderer> for DagGraphCanv
                 let line_path = Path::line(ghost_pos, head_pos);
                 frame.stroke(
                     &line_path,
-                    Stroke::default()
-                        .with_color(ghost_color)
-                        .with_width(1.5),
+                    Stroke::default().with_color(ghost_color).with_width(1.5),
                 );
 
                 // Ghost node circle with outline
                 let circle = Path::circle(ghost_pos, config.node_radius);
                 frame.stroke(
                     &circle,
-                    Stroke::default()
-                        .with_color(ghost_color)
-                        .with_width(2.0),
+                    Stroke::default().with_color(ghost_color).with_width(2.0),
                 );
 
-                let text_x = config.origin_x + (self.layout.max_lanes + 1) as f32 * config.lane_width + 8.0;
+                let text_x =
+                    config.origin_x + (self.layout.max_lanes + 1) as f32 * config.lane_width + 8.0;
                 frame.fill_text(Text {
                     content: "* Working tree changes (uncommitted)".to_string(),
                     position: Point::new(text_x, ghost_pos.y - 7.0),
@@ -246,10 +242,7 @@ impl<Message> Program<Message, cosmic::Theme, cosmic::Renderer> for DagGraphCanv
 
 /// Helper function to create an iced canvas Element for a DAG layout.
 #[must_use]
-pub fn view_graph<'a, Message: 'static>(
-    layout: DagLayout,
-    opacity: f32,
-) -> Element<'a, Message> {
+pub fn view_graph<'a, Message: 'static>(layout: DagLayout, opacity: f32) -> Element<'a, Message> {
     let min_h = {
         let count = layout.nodes.len().max(1);
         28.0 + (count + 1) as f32 * 24.0
