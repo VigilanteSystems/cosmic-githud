@@ -176,5 +176,5 @@ Proceed sequentially. Do not start Task N+1 until Task N is fully implemented an
 - [x] **Task 1: Project Scaffolding & Core Layout Logic.** Create `Cargo.toml`, set up the folder structure, and implement `layout.rs` with the structs and swimlane algorithm. Unit-test a branch/merge layout.
 - [x] **Task 2: Git Watcher & Parser.** Implement `src/git_backend/watcher.rs` (`notify`) and `parser.rs` (`gix`). Extract `Agent:` / `Co-authored-by:` trailers and detect uncommitted changes via `.git/index`. Connect them with `tokio::sync::mpsc`.
 - [x] **Task 3: Basic Applet UI & Config.** Implement `main.rs` and `config.rs`. Build the `libcosmic` applet icon and popup (no graph yet). `cosmic_config` saves and loads the repo list.
-- [ ] **Task 4: Canvas Graph Renderer.** Implement `graph_canvas.rs`. Draw `DagLayout` on an `iced` canvas. Use `canvas::Cache`.
+- [x] **Task 4: Canvas Graph Renderer.** Implement `graph_canvas.rs`. Draw `DagLayout` on an `iced` canvas. Use `canvas::Cache`.
 - [ ] **Task 5: Wayland HUD Surface.** Implement `hud_view.rs`. Request `Layer::Bottom`, apply the empty input region, and render the compact graphs. Git backend updates clear the UI caches.

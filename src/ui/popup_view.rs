@@ -6,6 +6,7 @@ use cosmic::iced::Length;
 use cosmic::widget::{column, container, list_column, row, settings, text, toggler};
 use cosmic::Element;
 
+use crate::ui::graph_canvas::view_graph;
 use crate::ui::{GitHudApp, Message};
 
 pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
@@ -44,55 +45,28 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
         }
     }
 
-    // Selected repo commit deep-dive
-    let mut commit_list = column![].spacing(4).padding(8);
+    // Selected repo graph canvas deep-dive
+    let mut commit_view = column![].spacing(6).padding(8);
     if let Some(active_repo) = app.config.repos.get(app.active_repo_idx) {
-        commit_list = commit_list.push(
-            text(format!("Recent Commits: {}", active_repo.name))
+        commit_view = commit_view.push(
+            text(format!("Git DAG: {}", active_repo.name))
                 .size(13)
         );
 
         if let Some(layout) = app.repos_data.get(&active_repo.path) {
-            for node in layout.nodes.iter().take(app.config.max_commits_hud) {
-                let short_id = if node.commit.id.0.len() >= 7 {
-                    &node.commit.id.0[..7]
-                } else {
-                    &node.commit.id.0
-                };
-
-                let mut commit_row = row![
-                    text(short_id).size(12),
-                    text(node.commit.summary.clone()).size(12).width(Length::Fill),
-                ]
-                .spacing(8);
-
-                if let Some(ref badge) = node.commit.agent_badge {
-                    commit_row = commit_row.push(
-                        text(format!("[{badge}]")).size(11)
-                    );
-                }
-
-                if !node.commit.branches.is_empty() {
-                    let branch_str = node.commit.branches.join(", ");
-                    commit_row = commit_row.push(
-                        text(format!("({branch_str})")).size(11)
-                    );
-                }
-
-                commit_list = commit_list.push(commit_row);
-            }
+            commit_view = commit_view.push(view_graph(layout.clone(), 1.0));
         } else {
-            commit_list = commit_list.push(text("Scanning git history...").size(12));
+            commit_view = commit_view.push(text("Scanning git history...").size(12));
         }
     }
 
     let full_content = column![
         container(text("Git HUD - Watched Repositories").size(14)).padding(8),
         repo_list,
-        container(commit_list).padding(4),
+        container(commit_view).padding(4),
     ]
     .spacing(8)
-    .width(Length::Fixed(360.0));
+    .width(Length::Fixed(400.0));
 
     Element::from(app.core.applet.popup_container(full_content)).map(cosmic::Action::App)
 }

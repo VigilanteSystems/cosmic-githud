@@ -14,7 +14,7 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Canvas DAG Graph Renderer (Task 4)**
+- [x] **Track: Canvas DAG Graph Renderer (Task 4)**
   *Link: [./tracks/canvas_graph_renderer_20261106/](./tracks/canvas_graph_renderer_20261106/)*
 
 ---
