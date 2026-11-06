@@ -11,7 +11,10 @@ fn main() -> cosmic::iced::Result {
     if is_applet {
         cosmic::applet::run::<GitHudApp>(())
     } else {
-        let settings = cosmic::app::Settings::default();
+        let settings = cosmic::app::Settings::default()
+            .exit_on_close(false)
+            .is_daemon(true)
+            .size(cosmic::iced::Size::new(640.0, 720.0));
         cosmic::app::run::<GitHudApp>(settings, ())
     }
 }

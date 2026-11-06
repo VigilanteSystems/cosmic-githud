@@ -1,7 +1,7 @@
 //! Applet state and the three-way window router.
 //!
-//! Task 3 routes `core.main_window_id()` to the panel icon and `popup_id`
-//! to the popup. Task 5 adds the layer-shell HUD id.
+//! Routes `core.main_window_id()` to the settings window/panel icon and `popup_id`
+//! to the popup, and manages the transparent layer-shell HUD.
 
 #![forbid(unsafe_code)]
 
@@ -17,7 +17,9 @@ use cosmic::iced::runtime::platform_specific::wayland::layer_surface::{
 };
 use cosmic::iced::window::Id;
 use cosmic::iced::Rectangle;
-use cosmic::surface::action::{app_layer_shell, app_popup, destroy_popup, LiveSettings};
+use cosmic::surface::action::{
+    app_layer_shell, app_popup, destroy_layer_shell, destroy_popup, LiveSettings,
+};
 use cosmic::Element;
 
 use crate::config::{load_config, save_config, APP_ID};
@@ -39,6 +41,7 @@ pub struct GitHudApp {
     pub active_repo_idx: usize,
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
+    pub client_error: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -54,6 +57,8 @@ pub enum Message {
     RemoveRepo(usize),
     SetHudPosition(HudPosition),
     SetGitClientCmd(String),
+    SetGitClientCandidate(String),
+    ClearClientError,
     LaunchExternalClient(PathBuf),
 }
 
@@ -145,6 +150,33 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
     }
 }
 
+/// Helper to create or recreate the layer-shell HUD surface task.
+pub fn create_hud_surface_task() -> Task<Message> {
+    let hud_action = app_layer_shell::<GitHudApp>(
+        |_| LiveSettings::default(),
+        move |state: &mut GitHudApp| {
+            let id = Id::unique();
+            state.hud_surface_id = Some(id);
+            let (anchor, margin) = position_to_layer_settings(state.config.position);
+            SctkLayerSurfaceSettings {
+                id,
+                layer: Layer::Top,
+                keyboard_interactivity: KeyboardInteractivity::None,
+                input_zone: Some(Vec::new()), // Empty input region = click-through
+                anchor,
+                namespace: "git-hud".to_string(),
+                margin,
+                size: Some((Some(420), Some(220))),
+                ..Default::default()
+            }
+        },
+        Some(Box::new(|state: &GitHudApp| {
+            Element::from(hud_view::view_hud(state)).map(cosmic::Action::App)
+        })),
+    );
+    cosmic::task::message(cosmic::Action::Surface(hud_action))
+}
+
 impl GitHudApp {
     #[must_use]
     pub fn has_any_dirty_repo(&self) -> bool {
@@ -200,6 +232,7 @@ impl cosmic::Application for GitHudApp {
             active_repo_idx: 0,
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
+            client_error: None,
         };
 
         // Spawn watcher pipelines for configured repos
@@ -222,31 +255,7 @@ impl cosmic::Application for GitHudApp {
                 },
             ));
 
-        // Create the transparent, click-through desktop HUD surface on Layer::Bottom
-        let hud_action = app_layer_shell::<GitHudApp>(
-            |_| LiveSettings::default(),
-            move |state: &mut GitHudApp| {
-                let id = Id::unique();
-                state.hud_surface_id = Some(id);
-                let (anchor, margin) = position_to_layer_settings(state.config.position);
-                SctkLayerSurfaceSettings {
-                    id,
-                    layer: Layer::Top,
-                    keyboard_interactivity: KeyboardInteractivity::None,
-                    input_zone: Some(Vec::new()), // Empty input region = click-through
-                    anchor,
-                    namespace: "git-hud".to_string(),
-                    margin,
-                    size: Some((Some(420), Some(220))),
-                    ..Default::default()
-                }
-            },
-            Some(Box::new(|state: &GitHudApp| {
-                Element::from(hud_view::view_hud(state)).map(cosmic::Action::App)
-            })),
-        );
-        let hud_task = cosmic::task::message(cosmic::Action::Surface(hud_action));
-
+        let hud_task = create_hud_surface_task();
         let combined_task = cosmic::task::batch([stream_task, hud_task]);
 
         (app, combined_task)
@@ -261,6 +270,9 @@ impl cosmic::Application for GitHudApp {
             Message::PopupClosed(id) => {
                 if self.popup_id == Some(id) {
                     self.popup_id = None;
+                }
+                if self.core.main_window_id() == Some(id) {
+                    return cosmic::iced::window::close(id);
                 }
             }
             Message::Surface(action) => {
@@ -318,6 +330,12 @@ impl cosmic::Application for GitHudApp {
             Message::SetHudPosition(pos) => {
                 self.config.position = pos;
                 let _ = save_config(&self.config);
+                if let Some(old_id) = self.hud_surface_id.take() {
+                    let destroy_task =
+                        cosmic::task::message(cosmic::Action::Surface(destroy_layer_shell(old_id)));
+                    let create_task = create_hud_surface_task();
+                    return cosmic::task::batch([destroy_task, create_task]);
+                }
             }
             Message::SetGitClientCmd(cmd) => {
                 let trimmed = cmd.trim();
@@ -327,6 +345,15 @@ impl cosmic::Application for GitHudApp {
                     Some(trimmed.to_string())
                 };
                 let _ = save_config(&self.config);
+                self.client_error = None;
+            }
+            Message::SetGitClientCandidate(cmd) => {
+                self.config.git_client_cmd = Some(cmd);
+                let _ = save_config(&self.config);
+                self.client_error = None;
+            }
+            Message::ClearClientError => {
+                self.client_error = None;
             }
             Message::AddRepo(path) => {
                 if !self.config.repos.iter().any(|r| r.path == path) {
@@ -368,10 +395,17 @@ impl cosmic::Application for GitHudApp {
                 }
             }
             Message::LaunchExternalClient(path) => {
-                let _ = crate::launcher::launch_git_client(
+                match crate::launcher::launch_git_client(
                     self.config.git_client_cmd.as_deref(),
                     &path,
-                );
+                ) {
+                    Ok(_) => {
+                        self.client_error = None;
+                    }
+                    Err(err) => {
+                        self.client_error = Some(err);
+                    }
+                }
             }
         }
         Task::none()
