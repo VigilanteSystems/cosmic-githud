@@ -26,3 +26,13 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Desktop Integration and Packaging (Task 6)**
   *Link: [./tracks/packaging_integration_20261106/](./tracks/packaging_integration_20261106/)*
+
+---
+
+- [ ] **Track: Configurable HUD Positioning and Repository Picker (Task 7)**
+  *Link: [./tracks/hud_position_repo_picker_20261106/](./tracks/hud_position_repo_picker_20261106/)*
+
+---
+
+- [ ] **Track: Ambient Activity Bubbler and External Client Dispatch (Task 8)**
+  *Link: [./tracks/ambient_activity_bubbler_20261106/](./tracks/ambient_activity_bubbler_20261106/)*
