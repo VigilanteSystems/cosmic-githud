@@ -255,6 +255,7 @@ impl cosmic::Application for GitHudApp {
             update_tx: update_tx.clone(),
             client_error: None,
         };
+        app.set_header_title("Git HUD Preferences".to_string());
 
         // Spawn watcher pipelines for configured repos
         for repo in &app.config.repos {
@@ -491,12 +492,14 @@ impl cosmic::Application for GitHudApp {
                         cosmic::iced::window::open(cosmic::iced::window::Settings {
                             size: cosmic::iced::Size::new(640.0, 720.0),
                             exit_on_close_request: false,
+                            decorations: false,
                             ..Default::default()
                         });
                     self.settings_window_id = Some(new_id);
                     self.core.set_main_window_id(Some(new_id));
+                    self.set_header_title("Git HUD Preferences".to_string());
                     let title_task =
-                        self.set_window_title("Git HUD - Settings".to_string(), new_id);
+                        self.set_window_title("Git HUD Preferences".to_string(), new_id);
                     return cosmic::task::batch([open_task.discard(), title_task]);
                 }
                 IpcCommand::ToggleSettings => {
@@ -510,12 +513,14 @@ impl cosmic::Application for GitHudApp {
                         cosmic::iced::window::open(cosmic::iced::window::Settings {
                             size: cosmic::iced::Size::new(640.0, 720.0),
                             exit_on_close_request: false,
+                            decorations: false,
                             ..Default::default()
                         });
                     self.settings_window_id = Some(new_id);
                     self.core.set_main_window_id(Some(new_id));
+                    self.set_header_title("Git HUD Preferences".to_string());
                     let title_task =
-                        self.set_window_title("Git HUD - Settings".to_string(), new_id);
+                        self.set_window_title("Git HUD Preferences".to_string(), new_id);
                     return cosmic::task::batch([open_task.discard(), title_task]);
                 }
                 IpcCommand::ToggleHud => {

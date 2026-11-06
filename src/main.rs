@@ -65,7 +65,10 @@ fn main() -> cosmic::iced::Result {
     }
 
     // 2. Determine if running as COSMIC panel applet
-    let is_applet = args.iter().any(|arg| arg == "--applet") || is_spawned_by_cosmic_panel();
+    let is_applet = args.iter().any(|arg| arg == "--applet")
+        || (std::env::var("WAYLAND_SOCKET").is_ok()
+            && std::env::var("X_PRIVILEGED_WAYLAND_SOCKET").is_ok())
+        || is_spawned_by_cosmic_panel();
 
     if is_applet {
         return cosmic::applet::run::<GitHudApp>(AppFlags::default());

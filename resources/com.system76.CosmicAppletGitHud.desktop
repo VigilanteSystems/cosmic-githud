@@ -2,27 +2,15 @@
 Name=Git HUD
 GenericName=Git Activity Monitor
 Comment=Ambient Git activity monitor for COSMIC Panel and Desktop HUD
-Exec=cosmic-applet-git-hud
+Exec=cosmic-applet-git-hud --applet
 Icon=com.system76.CosmicAppletGitHud-symbolic
 Terminal=false
 Type=Application
 StartupNotify=false
-Categories=COSMIC;Development;Utility;
+Categories=COSMIC;
 Keywords=git;hud;activity;commits;agent;COSMIC;Applet;
-Actions=Settings;ToggleHud;Quit;
+NoDisplay=true
 X-CosmicApplet=true
 X-CosmicShrinkable=true
 X-HostWaylandDisplay=true
 X-CosmicHoverPopup=Auto
-
-[DesktopAction Settings]
-Name=Open Settings
-Exec=cosmic-applet-git-hud --settings
-
-[DesktopAction ToggleHud]
-Name=Toggle HUD Overlay
-Exec=cosmic-applet-git-hud --toggle-hud
-
-[DesktopAction Quit]
-Name=Stop Git HUD
-Exec=cosmic-applet-git-hud --quit

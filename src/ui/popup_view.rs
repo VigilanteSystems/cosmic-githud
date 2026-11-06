@@ -214,26 +214,15 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
     }
 
     if is_window {
-        let header = row![
-            column![
-                text("Git HUD Preferences")
-                    .size(22)
-                    .font(cosmic::font::semibold()),
-                text("Calm peripheral Git activity monitor for COSMIC Desktop").size(12),
-            ]
-            .spacing(4),
-            cosmic::iced::widget::space::horizontal(),
-            button::destructive("Stop Git HUD").on_press(Message::QuitApp),
-        ]
-        .align_y(cosmic::iced::Alignment::Center);
+        let subtitle = text("Calm peripheral Git activity monitor for COSMIC Desktop").size(13);
 
         let footer = row![
             cosmic::iced::widget::space::horizontal(),
             button::destructive("Stop Git HUD").on_press(Message::QuitApp),
         ];
 
-        column![header, sections, footer]
-            .spacing(20)
+        column![subtitle, sections, footer]
+            .spacing(16)
             .width(Length::Fill)
             .into()
     } else {
