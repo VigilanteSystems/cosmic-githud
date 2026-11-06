@@ -1,8 +1,8 @@
-# Git HUD (COSMIC Desktop)
+# GitHUD (COSMIC Desktop)
 
 > Event-driven, ambient Git activity monitor and launcher designed specifically for the System76 COSMIC desktop environment (Wayland).
 
-Git HUD operates on the foundational principles of **Calm Computing**: providing ambient peripheral awareness of background AI agent or developer git activity without demanding active attention, stealing input focus, or interrupting flow state.
+GitHUD operates on the foundational principles of **Calm Computing**: providing ambient peripheral awareness of background AI agent or developer git activity without demanding active attention, stealing input focus, or interrupting flow state.
 
 ```
        +--------------------------------------------------------------------+
@@ -15,15 +15,15 @@ Git HUD operates on the foundational principles of **Calm Computing**: providing
        |                                            +---------------------+ |
        |                                                                    |
        |                     +-----------------------------+                |
-       |                     |     Git HUD Preferences     |                |
+       |                     |     GitHUD Preferences     |                |
        |                     |  (Floating Centered Window) |                |
        |                     +-----------------------------+                |
        +--------------------------------------------------------------------+
-       | Display 1 Panel: [Apps] [Workspaces]            [Tray: (●) Git HUD]|
+       | Display 1 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD]|
        +--------------------------------------------------------------------+
-       | Display 2 Panel: [Apps] [Workspaces]            [Tray: (●) Git HUD]|
+       | Display 2 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD]|
        +--------------------------------------------------------------------+
-       | Display 3 Panel: [Apps] [Workspaces]            [Tray: (●) Git HUD]|
+       | Display 3 Panel: [Apps] [Workspaces]            [Tray: (●) GitHUD]|
        +--------------------------------------------------------------------+
 ```
 
@@ -31,7 +31,7 @@ Git HUD operates on the foundational principles of **Calm Computing**: providing
 
 ## Architecture Overview
 
-Git HUD runs as a background daemon decoupled from any specific panel wing, exposing standard desktop interfaces:
+GitHUD runs as a background daemon decoupled from any specific panel wing, exposing standard desktop interfaces:
 
 ```
                       +-----------------------------+
@@ -183,7 +183,7 @@ cosmic-applet-git-hud --quit
 
 ## Systemd Service Management
 
-When installed via `scripts/install.sh`, Git HUD runs under systemd user session supervision:
+When installed via `scripts/install.sh`, GitHUD runs under systemd user session supervision:
 
 ```bash
 # Check service status
@@ -239,7 +239,7 @@ Configuration is persisted in `ron` format under:
 
 ## Cognitive Psychology & Calm UX
 
-For analysis of the human-computer interaction (HCI) research, peripheral vision perception, and cognitive load management behind Git HUD:
+For analysis of the human-computer interaction (HCI) research, peripheral vision perception, and cognitive load management behind GitHUD:
 * [docs/psychology_and_calm_ux.md](docs/psychology_and_calm_ux.md)
 
 ---
