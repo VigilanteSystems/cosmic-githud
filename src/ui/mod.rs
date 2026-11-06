@@ -15,6 +15,7 @@ use cosmic::iced::core::window;
 use cosmic::iced::runtime::platform_specific::wayland::layer_surface::{
     IcedMargin, SctkLayerSurfaceSettings,
 };
+use cosmic::iced::runtime::platform_specific::wayland::CornerRadius;
 use cosmic::iced::window::Id;
 use cosmic::iced::Rectangle;
 use cosmic::surface::action::{
@@ -166,7 +167,15 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
 /// Helper to create or recreate the layer-shell HUD surface task.
 pub fn create_hud_surface_task() -> Task<Message> {
     let hud_action = app_layer_shell::<GitHudApp>(
-        |_| LiveSettings::default(),
+        |_| LiveSettings {
+            corners: Some(CornerRadius {
+                top_left: 0,
+                top_right: 0,
+                bottom_left: 0,
+                bottom_right: 0,
+            }),
+            ..Default::default()
+        },
         move |state: &mut GitHudApp| {
             let id = Id::unique();
             state.hud_surface_id = Some(id);
@@ -323,11 +332,7 @@ impl cosmic::Application for GitHudApp {
                 },
             ));
 
-        let hud_task = if is_applet {
-            Task::none()
-        } else {
-            create_hud_surface_task()
-        };
+        let hud_task = create_hud_surface_task();
         let combined_task = cosmic::task::batch([stream_task, signal_task, ipc_task, hud_task]);
 
         (app, combined_task)
@@ -553,7 +558,6 @@ impl cosmic::Application for GitHudApp {
         }
 
         let have_popup = self.popup_id;
-        let is_dirty = self.has_any_dirty_repo();
 
         let icon_btn = self
             .core
@@ -588,13 +592,7 @@ impl cosmic::Application for GitHudApp {
                 }
             });
 
-        let applet_elem: Element<Message> = if is_dirty {
-            cosmic::widget::row![icon_btn, cosmic::widget::text("●").size(10)]
-                .align_y(cosmic::iced::Alignment::Center)
-                .into()
-        } else {
-            Element::from(icon_btn)
-        };
+        let applet_elem: Element<Message> = Element::from(icon_btn);
 
         Element::from(self.core.applet.applet_tooltip::<Message>(
             applet_elem,

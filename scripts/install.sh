@@ -147,31 +147,11 @@ if [[ -d "${FLATPAK_APP_DIR}" ]]; then
     install -m 644 "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop" "${FLATPAK_APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
 fi
 
-# 2. Desktop Application launcher entry (com.system76.CosmicAppletGitHud.Settings.desktop)
-echo "==> Installing Application launcher shortcut to ${APP_DIR}..."
-cat <<EOF > "${APP_DIR}/com.system76.CosmicAppletGitHud.Settings.desktop"
-[Desktop Entry]
-Name=Git HUD Preferences
-GenericName=Git Activity Monitor Settings
-Comment=Configure Watched Repositories, External Git Client, and HUD Position
-Exec=${BIN_DIR}/cosmic-applet-git-hud
-Icon=com.system76.CosmicAppletGitHud-symbolic
-Terminal=false
-Type=Application
-StartupNotify=false
-Categories=COSMIC;Development;Utility;
-Keywords=git;hud;activity;commits;agent;COSMIC;
-Actions=ToggleHud;Quit;
-
-[DesktopAction ToggleHud]
-Name=Toggle HUD Overlay
-Exec=${BIN_DIR}/cosmic-applet-git-hud --toggle-hud
-
-[DesktopAction Quit]
-Name=Stop Git HUD
-Exec=${BIN_DIR}/cosmic-applet-git-hud --quit
-EOF
-chmod 644 "${APP_DIR}/com.system76.CosmicAppletGitHud.Settings.desktop"
+# Clean up legacy standalone settings launcher if present (Git HUD is a pure panel applet)
+rm -f "${APP_DIR}/com.system76.CosmicAppletGitHud.Settings.desktop"
+if [[ -d "${FLATPAK_APP_DIR}" ]]; then
+    rm -f "${FLATPAK_APP_DIR}/com.system76.CosmicAppletGitHud.Settings.desktop"
+fi
 
 # Register in COSMIC Panel right wing if not present
 if [[ -f "${PANEL_WINGS_FILE}" ]]; then
