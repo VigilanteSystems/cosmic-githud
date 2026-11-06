@@ -1,0 +1,28 @@
+# Project Tracks
+
+This file tracks all major tracks for the project. Each track has its own detailed plan in its respective folder.
+
+---
+
+- [ ] **Track: Git Watcher and Commit Parser (Task 2)**
+  *Link: [./tracks/git_watcher_parser_20261106/](./tracks/git_watcher_parser_20261106/)*
+
+---
+
+- [ ] **Track: Applet UI and Configuration (Task 3)**
+  *Link: [./tracks/applet_ui_config_20261106/](./tracks/applet_ui_config_20261106/)*
+
+---
+
+- [ ] **Track: Canvas DAG Graph Renderer (Task 4)**
+  *Link: [./tracks/canvas_graph_renderer_20261106/](./tracks/canvas_graph_renderer_20261106/)*
+
+---
+
+- [ ] **Track: Wayland Desktop HUD Surface (Task 5)**
+  *Link: [./tracks/desktop_hud_surface_20261106/](./tracks/desktop_hud_surface_20261106/)*
+
+---
+
+- [ ] **Track: Desktop Integration and Packaging (Task 6)**
+  *Link: [./tracks/packaging_integration_20261106/](./tracks/packaging_integration_20261106/)*
