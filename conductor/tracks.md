@@ -4,7 +4,7 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Git Watcher and Commit Parser (Task 2)**
+- [x] **Track: Git Watcher and Commit Parser (Task 2)**
   *Link: [./tracks/git_watcher_parser_20261106/](./tracks/git_watcher_parser_20261106/)*
 
 ---

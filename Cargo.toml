@@ -12,7 +12,12 @@ publish = false
 # (layer shell). `cosmic-config` is a non-optional dependency of libcosmic.
 libcosmic = { git = "https://github.com/pop-os/libcosmic.git", default-features = false, features = ["applet", "tokio", "wayland"] }
 # Git and file watching. Wired in Task 2.
-gix = { version = "0.66", default-features = false, features = ["max-performance-safe", "revision"] }
+gix = { version = "0.66", default-features = false, features = ["max-performance-safe", "revision", "status"] }
 notify = "6.1"
 tokio = { version = "1", features = ["sync", "time", "rt-multi-thread"] }
 serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros"] }
+
