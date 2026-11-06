@@ -29,7 +29,7 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Configurable HUD Positioning and Repository Picker (Task 7)**
+- [x] **Track: Configurable HUD Positioning and Repository Picker (Task 7)**
   *Link: [./tracks/hud_position_repo_picker_20261106/](./tracks/hud_position_repo_picker_20261106/)*
 
 ---

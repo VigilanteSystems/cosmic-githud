@@ -3,9 +3,12 @@
 #![forbid(unsafe_code)]
 
 use cosmic::iced::Length;
-use cosmic::widget::{column, container, list_column, row, settings, text, toggler};
+use cosmic::widget::{
+    button, column, container, list_column, row, settings, text, text_input, toggler,
+};
 use cosmic::Element;
 
+use crate::model::HudPosition;
 use crate::ui::graph_canvas::view_graph;
 use crate::ui::{GitHudApp, Message};
 
@@ -15,7 +18,7 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
     if app.config.repos.is_empty() {
         repo_list = repo_list.add(
             container(text(
-                "No repositories watched yet. Add one to start tracking.",
+                "No repositories watched yet. Click '+ Add Repository' to select a folder.",
             ))
             .padding(12),
         );
@@ -32,13 +35,17 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
             let hud_toggle = toggler(repo.show_on_hud)
                 .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
 
-            let right_control = row![status_badge, hud_toggle].spacing(8);
+            let remove_btn = button::text("✕").on_press(Message::RemoveRepo(idx));
+
+            let right_control = row![status_badge, hud_toggle, remove_btn].spacing(8);
 
             let item = settings::item(repo.name.clone(), container(right_control));
 
             repo_list = repo_list.add(item);
         }
     }
+
+    let add_repo_btn = button::text("+ Add Repository Folder").on_press(Message::PickFolder);
 
     // Selected repo graph canvas deep-dive
     let mut commit_view = column![].spacing(6).padding(8);
@@ -52,13 +59,99 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
         }
     }
 
+    // HUD Positioning selector
+    let current_pos = app.config.position;
+    let pos_row_top = row![
+        button::text(if current_pos == HudPosition::TopLeft {
+            "[Top-L]"
+        } else {
+            "Top-L"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::TopLeft)),
+        button::text(if current_pos == HudPosition::TopCenter {
+            "[Top-C]"
+        } else {
+            "Top-C"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::TopCenter)),
+        button::text(if current_pos == HudPosition::TopRight {
+            "[Top-R]"
+        } else {
+            "Top-R"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::TopRight)),
+    ]
+    .spacing(6);
+
+    let pos_row_mid = row![
+        button::text(if current_pos == HudPosition::CenterLeft {
+            "[Mid-L]"
+        } else {
+            "Mid-L"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::CenterLeft)),
+        button::text(if current_pos == HudPosition::Center {
+            "[Center]"
+        } else {
+            "Center"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::Center)),
+        button::text(if current_pos == HudPosition::CenterRight {
+            "[Mid-R]"
+        } else {
+            "Mid-R"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::CenterRight)),
+    ]
+    .spacing(6);
+
+    let pos_row_btm = row![
+        button::text(if current_pos == HudPosition::BottomLeft {
+            "[Btm-L]"
+        } else {
+            "Btm-L"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::BottomLeft)),
+        button::text(if current_pos == HudPosition::BottomCenter {
+            "[Btm-C]"
+        } else {
+            "Btm-C"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::BottomCenter)),
+        button::text(if current_pos == HudPosition::BottomRight {
+            "[Btm-R]"
+        } else {
+            "Btm-R"
+        })
+        .on_press(Message::SetHudPosition(HudPosition::BottomRight)),
+    ]
+    .spacing(6);
+
+    let position_section = column![
+        text("HUD Screen Position:").size(12),
+        pos_row_top,
+        pos_row_mid,
+        pos_row_btm,
+    ]
+    .spacing(4);
+
+    // External Git client command section
+    let client_val = app.config.git_client_cmd.as_deref().unwrap_or("");
+    let client_input = text_input("e.g. github-desktop, gitkraken, xdg-open", client_val)
+        .on_input(Message::SetGitClientCmd);
+    let client_section =
+        column![text("External Git Client Command:").size(12), client_input,].spacing(4);
+
     let full_content = column![
-        container(text("Git HUD - Watched Repositories").size(14)).padding(8),
+        container(text("Git HUD - Watched Repositories").size(14)).padding(4),
+        add_repo_btn,
         repo_list,
         container(commit_view).padding(4),
+        position_section,
+        client_section,
     ]
     .spacing(8)
-    .width(Length::Fixed(400.0));
+    .width(Length::Fixed(420.0));
 
     Element::from(app.core.applet.popup_container(full_content)).map(cosmic::Action::App)
 }

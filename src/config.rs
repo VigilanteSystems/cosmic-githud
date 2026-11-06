@@ -41,6 +41,7 @@ pub fn save_config(cfg: &GitHudConfig) -> Result<(), cosmic_config::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::HudPosition;
     use crate::model::WatchedRepo;
     use std::path::PathBuf;
 
@@ -51,6 +52,8 @@ mod tests {
             cfg.max_commits_hud = DEFAULT_MAX_COMMITS_HUD;
         }
         assert_eq!(cfg.max_commits_hud, 8);
+        assert_eq!(cfg.position, HudPosition::TopRight);
+        assert_eq!(cfg.git_client_cmd, None);
         assert!(cfg.repos.is_empty());
     }
 
@@ -63,10 +66,21 @@ mod tests {
                 show_on_hud: true,
             }],
             max_commits_hud: 12,
+            position: HudPosition::BottomLeft,
+            git_client_cmd: Some("gitkraken".to_string()),
         };
 
         let ron_str = ron::to_string(&original).expect("serialize");
         let deserialized: GitHudConfig = ron::from_str(&ron_str).expect("deserialize");
         assert_eq!(original, deserialized);
+    }
+
+    #[test]
+    fn deserializes_legacy_config_without_new_fields() {
+        let legacy_ron = "(repos: [], max_commits_hud: 8)";
+        let deserialized: GitHudConfig = ron::from_str(legacy_ron).expect("legacy ron deserialize");
+        assert_eq!(deserialized.position, HudPosition::TopRight);
+        assert_eq!(deserialized.git_client_cmd, None);
+        assert_eq!(deserialized.max_commits_hud, 8);
     }
 }

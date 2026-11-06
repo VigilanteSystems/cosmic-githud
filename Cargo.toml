@@ -16,6 +16,7 @@ gix = { version = "0.66", default-features = false, features = ["max-performance
 notify = "6.1"
 tokio = { version = "1", features = ["sync", "time", "rt-multi-thread"] }
 serde = { version = "1.0", features = ["derive"] }
+rfd = "0.17.2"
 
 [dev-dependencies]
 tempfile = "3"

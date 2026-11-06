@@ -23,7 +23,7 @@ use cosmic::Element;
 use crate::config::{load_config, save_config, APP_ID};
 use crate::git_backend::watcher::RepoWatcher;
 use crate::git_backend::{spawn_repo_pipeline, RepoUpdate};
-use crate::model::{DagLayout, GitHudConfig, WatchedRepo};
+use crate::model::{DagLayout, GitHudConfig, HudPosition, WatchedRepo};
 
 pub mod graph_canvas;
 pub mod hud_view;
@@ -38,6 +38,7 @@ pub struct GitHudApp {
     pub last_activity: HashMap<PathBuf, Instant>,
     pub active_repo_idx: usize,
     pub watchers: Vec<RepoWatcher>,
+    pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
 }
 
 #[derive(Clone, Debug)]
@@ -47,8 +48,100 @@ pub enum Message {
     RepoUpdated(RepoUpdate),
     ToggleHud(usize, bool),
     SelectRepo(usize),
+    PickFolder,
+    FolderPicked(Option<PathBuf>),
     AddRepo(PathBuf),
     RemoveRepo(usize),
+    SetHudPosition(HudPosition),
+    SetGitClientCmd(String),
+}
+
+/// Map [`HudPosition`] enum to Wayland layer-shell anchor and screen margins.
+#[must_use]
+pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin) {
+    match position {
+        HudPosition::TopRight => (
+            Anchor::TOP | Anchor::RIGHT,
+            IcedMargin {
+                top: 36,
+                right: 20,
+                bottom: 0,
+                left: 0,
+            },
+        ),
+        HudPosition::TopLeft => (
+            Anchor::TOP | Anchor::LEFT,
+            IcedMargin {
+                top: 36,
+                right: 0,
+                bottom: 0,
+                left: 20,
+            },
+        ),
+        HudPosition::BottomRight => (
+            Anchor::BOTTOM | Anchor::RIGHT,
+            IcedMargin {
+                top: 0,
+                right: 20,
+                bottom: 36,
+                left: 0,
+            },
+        ),
+        HudPosition::BottomLeft => (
+            Anchor::BOTTOM | Anchor::LEFT,
+            IcedMargin {
+                top: 0,
+                right: 0,
+                bottom: 36,
+                left: 20,
+            },
+        ),
+        HudPosition::CenterLeft => (
+            Anchor::LEFT,
+            IcedMargin {
+                top: 0,
+                right: 0,
+                bottom: 0,
+                left: 20,
+            },
+        ),
+        HudPosition::CenterRight => (
+            Anchor::RIGHT,
+            IcedMargin {
+                top: 0,
+                right: 20,
+                bottom: 0,
+                left: 0,
+            },
+        ),
+        HudPosition::TopCenter => (
+            Anchor::TOP,
+            IcedMargin {
+                top: 36,
+                right: 0,
+                bottom: 0,
+                left: 0,
+            },
+        ),
+        HudPosition::BottomCenter => (
+            Anchor::BOTTOM,
+            IcedMargin {
+                top: 0,
+                right: 0,
+                bottom: 36,
+                left: 0,
+            },
+        ),
+        HudPosition::Center => (
+            Anchor::empty(),
+            IcedMargin {
+                top: 0,
+                right: 0,
+                bottom: 0,
+                left: 0,
+            },
+        ),
+    }
 }
 
 impl GitHudApp {
@@ -94,6 +187,8 @@ impl cosmic::Application for GitHudApp {
             }
         }
 
+        let (update_tx, update_rx) = tokio::sync::mpsc::channel::<RepoUpdate>(32);
+
         let mut app = GitHudApp {
             core,
             popup_id: None,
@@ -103,10 +198,10 @@ impl cosmic::Application for GitHudApp {
             last_activity: HashMap::new(),
             active_repo_idx: 0,
             watchers: Vec::new(),
+            update_tx: update_tx.clone(),
         };
 
         // Spawn watcher pipelines for configured repos
-        let (update_tx, update_rx) = tokio::sync::mpsc::channel::<RepoUpdate>(32);
         for repo in &app.config.repos {
             if let Ok(watcher) = spawn_repo_pipeline(
                 repo.path.clone(),
@@ -132,18 +227,15 @@ impl cosmic::Application for GitHudApp {
             move |state: &mut GitHudApp| {
                 let id = Id::unique();
                 state.hud_surface_id = Some(id);
+                let (anchor, margin) = position_to_layer_settings(state.config.position);
                 SctkLayerSurfaceSettings {
                     id,
                     layer: Layer::Bottom,
                     keyboard_interactivity: KeyboardInteractivity::None,
                     input_zone: Some(Vec::new()), // Empty input region = click-through
-                    anchor: Anchor::TOP | Anchor::RIGHT,
+                    anchor,
                     namespace: "git-hud".to_string(),
-                    margin: IcedMargin {
-                        top: 36,
-                        right: 20,
-                        ..Default::default()
-                    },
+                    margin,
                     ..Default::default()
                 }
             },
@@ -188,24 +280,83 @@ impl cosmic::Application for GitHudApp {
                     self.active_repo_idx = idx;
                 }
             }
-            Message::AddRepo(path) => {
-                let name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("repo")
-                    .to_string();
-                self.config.repos.push(WatchedRepo {
-                    name,
-                    path,
-                    show_on_hud: true,
+            Message::PickFolder => {
+                return cosmic::task::future(async {
+                    let folder = rfd::AsyncFileDialog::new()
+                        .set_title("Select Git Repository Directory")
+                        .pick_folder()
+                        .await;
+                    Message::FolderPicked(folder.map(|h| h.path().to_path_buf()))
                 });
+            }
+            Message::FolderPicked(Some(path)) => {
+                if !self.config.repos.iter().any(|r| r.path == path) {
+                    let name = path
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("repo")
+                        .to_string();
+                    self.config.repos.push(WatchedRepo {
+                        name,
+                        path: path.clone(),
+                        show_on_hud: true,
+                    });
+                    let _ = save_config(&self.config);
+
+                    if let Ok(watcher) = spawn_repo_pipeline(
+                        path,
+                        self.config.max_commits_hud,
+                        self.update_tx.clone(),
+                    ) {
+                        self.watchers.push(watcher);
+                    }
+                }
+            }
+            Message::FolderPicked(None) => {}
+            Message::SetHudPosition(pos) => {
+                self.config.position = pos;
                 let _ = save_config(&self.config);
+            }
+            Message::SetGitClientCmd(cmd) => {
+                let trimmed = cmd.trim();
+                self.config.git_client_cmd = if trimmed.is_empty() {
+                    None
+                } else {
+                    Some(trimmed.to_string())
+                };
+                let _ = save_config(&self.config);
+            }
+            Message::AddRepo(path) => {
+                if !self.config.repos.iter().any(|r| r.path == path) {
+                    let name = path
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("repo")
+                        .to_string();
+                    self.config.repos.push(WatchedRepo {
+                        name,
+                        path: path.clone(),
+                        show_on_hud: true,
+                    });
+                    let _ = save_config(&self.config);
+
+                    if let Ok(watcher) = spawn_repo_pipeline(
+                        path,
+                        self.config.max_commits_hud,
+                        self.update_tx.clone(),
+                    ) {
+                        self.watchers.push(watcher);
+                    }
+                }
             }
             Message::RemoveRepo(idx) => {
                 if idx < self.config.repos.len() {
                     let removed = self.config.repos.remove(idx);
                     self.repos_data.remove(&removed.path);
                     self.last_activity.remove(&removed.path);
+                    if idx < self.watchers.len() {
+                        self.watchers.remove(idx);
+                    }
                     let _ = save_config(&self.config);
                     if self.active_repo_idx >= self.config.repos.len()
                         && !self.config.repos.is_empty()
@@ -282,5 +433,56 @@ impl cosmic::Application for GitHudApp {
 
     fn style(&self) -> Option<cosmic::iced::theme::Style> {
         Some(cosmic::applet::style())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_all_hud_positions_to_layer_shell_anchors() {
+        let (top_right, margin_tr) = position_to_layer_settings(HudPosition::TopRight);
+        assert!(top_right.contains(Anchor::TOP));
+        assert!(top_right.contains(Anchor::RIGHT));
+        assert_eq!(margin_tr.top, 36);
+        assert_eq!(margin_tr.right, 20);
+
+        let (top_left, margin_tl) = position_to_layer_settings(HudPosition::TopLeft);
+        assert!(top_left.contains(Anchor::TOP));
+        assert!(top_left.contains(Anchor::LEFT));
+        assert_eq!(margin_tl.top, 36);
+        assert_eq!(margin_tl.left, 20);
+
+        let (bottom_right, margin_br) = position_to_layer_settings(HudPosition::BottomRight);
+        assert!(bottom_right.contains(Anchor::BOTTOM));
+        assert!(bottom_right.contains(Anchor::RIGHT));
+        assert_eq!(margin_br.bottom, 36);
+
+        let (bottom_left, margin_bl) = position_to_layer_settings(HudPosition::BottomLeft);
+        assert!(bottom_left.contains(Anchor::BOTTOM));
+        assert!(bottom_left.contains(Anchor::LEFT));
+        assert_eq!(margin_bl.bottom, 36);
+
+        let (center_left, margin_cl) = position_to_layer_settings(HudPosition::CenterLeft);
+        assert_eq!(center_left, Anchor::LEFT);
+        assert_eq!(margin_cl.left, 20);
+
+        let (center_right, margin_cr) = position_to_layer_settings(HudPosition::CenterRight);
+        assert_eq!(center_right, Anchor::RIGHT);
+        assert_eq!(margin_cr.right, 20);
+
+        let (top_center, margin_tc) = position_to_layer_settings(HudPosition::TopCenter);
+        assert_eq!(top_center, Anchor::TOP);
+        assert_eq!(margin_tc.top, 36);
+
+        let (bottom_center, margin_bc) = position_to_layer_settings(HudPosition::BottomCenter);
+        assert_eq!(bottom_center, Anchor::BOTTOM);
+        assert_eq!(margin_bc.bottom, 36);
+
+        let (center, margin_c) = position_to_layer_settings(HudPosition::Center);
+        assert_eq!(center, Anchor::empty());
+        assert_eq!(margin_c.top, 0);
+        assert_eq!(margin_c.right, 0);
     }
 }

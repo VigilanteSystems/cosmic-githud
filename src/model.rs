@@ -10,12 +10,32 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommitId(pub String);
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum HudPosition {
+    #[default]
+    TopRight,
+    TopLeft,
+    BottomRight,
+    BottomLeft,
+    CenterLeft,
+    CenterRight,
+    TopCenter,
+    BottomCenter,
+    Center,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GitHudConfig {
     pub repos: Vec<WatchedRepo>,
     /// Commits drawn on the desktop HUD. `0` is the derived default; Task 3
     /// treats that as 8 when creating a fresh config.
     pub max_commits_hud: usize,
+    /// Desktop HUD anchor position on screen.
+    #[serde(default)]
+    pub position: HudPosition,
+    /// External git client command to execute on click (e.g., "github-desktop", "gitkraken", "xdg-open").
+    #[serde(default)]
+    pub git_client_cmd: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
