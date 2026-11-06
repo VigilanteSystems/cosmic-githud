@@ -7,12 +7,17 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::time::Instant;
 
 use cosmic::app::{Core, Task};
 use cosmic::iced::core::window;
+use cosmic::cctk::sctk::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
+use cosmic::iced::runtime::platform_specific::wayland::layer_surface::{
+    IcedMargin, SctkLayerSurfaceSettings,
+};
 use cosmic::iced::window::Id;
 use cosmic::iced::Rectangle;
-use cosmic::surface::action::{app_popup, destroy_popup};
+use cosmic::surface::action::{app_layer_shell, app_popup, destroy_popup, LiveSettings};
 use cosmic::Element;
 
 use crate::config::{load_config, save_config, APP_ID};
@@ -30,6 +35,7 @@ pub struct GitHudApp {
     pub hud_surface_id: Option<Id>,
     pub config: GitHudConfig,
     pub repos_data: HashMap<PathBuf, DagLayout>,
+    pub last_activity: HashMap<PathBuf, Instant>,
     pub active_repo_idx: usize,
     pub watchers: Vec<RepoWatcher>,
 }
@@ -92,6 +98,7 @@ impl cosmic::Application for GitHudApp {
             hud_surface_id: None,
             config,
             repos_data: HashMap::new(),
+            last_activity: HashMap::new(),
             active_repo_idx: 0,
             watchers: Vec::new(),
         };
@@ -108,7 +115,7 @@ impl cosmic::Application for GitHudApp {
             }
         }
 
-        let stream_task = cosmic::task::stream(cosmic::iced::futures::stream::unfold(
+        let stream_task: Task<Message> = cosmic::task::stream(cosmic::iced::futures::stream::unfold(
             update_rx,
             |mut rx: tokio::sync::mpsc::Receiver<RepoUpdate>| async move {
                 let update = rx.recv().await?;
@@ -116,7 +123,36 @@ impl cosmic::Application for GitHudApp {
             },
         ));
 
-        (app, stream_task)
+        // Create the transparent, click-through desktop HUD surface on Layer::Bottom
+        let hud_action = app_layer_shell::<GitHudApp>(
+            |_| LiveSettings::default(),
+            move |state: &mut GitHudApp| {
+                let id = Id::unique();
+                state.hud_surface_id = Some(id);
+                SctkLayerSurfaceSettings {
+                    id,
+                    layer: Layer::Bottom,
+                    keyboard_interactivity: KeyboardInteractivity::None,
+                    input_zone: Some(Vec::new()), // Empty input region = click-through
+                    anchor: Anchor::TOP | Anchor::RIGHT,
+                    namespace: "git-hud".to_string(),
+                    margin: IcedMargin {
+                        top: 36,
+                        right: 20,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                }
+            },
+            Some(Box::new(|state: &GitHudApp| {
+                Element::from(hud_view::view_hud(state)).map(cosmic::Action::App)
+            })),
+        );
+        let hud_task = cosmic::task::message(cosmic::Action::Surface(hud_action));
+
+        let combined_task = cosmic::task::batch([stream_task, hud_task]);
+
+        (app, combined_task)
     }
 
     fn on_close_requested(&self, id: window::Id) -> Option<Message> {
@@ -134,6 +170,7 @@ impl cosmic::Application for GitHudApp {
                 return cosmic::task::message(cosmic::Action::Surface(action));
             }
             Message::RepoUpdated(update) => {
+                self.last_activity.insert(update.repo_path.clone(), Instant::now());
                 self.repos_data.insert(update.repo_path, update.layout);
             }
             Message::ToggleHud(idx, enabled) => {
@@ -164,6 +201,7 @@ impl cosmic::Application for GitHudApp {
                 if idx < self.config.repos.len() {
                     let removed = self.config.repos.remove(idx);
                     self.repos_data.remove(&removed.path);
+                    self.last_activity.remove(&removed.path);
                     let _ = save_config(&self.config);
                     if self.active_repo_idx >= self.config.repos.len() && !self.config.repos.is_empty() {
                         self.active_repo_idx = self.config.repos.len() - 1;

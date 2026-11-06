@@ -19,7 +19,7 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Wayland Desktop HUD Surface (Task 5)**
+- [x] **Track: Wayland Desktop HUD Surface (Task 5)**
   *Link: [./tracks/desktop_hud_surface_20261106/](./tracks/desktop_hud_surface_20261106/)*
 
 ---
