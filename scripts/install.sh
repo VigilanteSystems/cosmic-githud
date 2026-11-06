@@ -113,7 +113,7 @@ if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" ]]
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
 fi
 
-# Install desktop entry with official COSMIC applet metadata
+# Install desktop entry with official COSMIC applet metadata and desktop actions
 echo "==> Installing desktop entry to ${APP_DIR}..."
 cat <<EOF > "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
 [Desktop Entry]
@@ -127,10 +127,23 @@ Type=Application
 StartupNotify=false
 Categories=COSMIC;Development;Utility;
 Keywords=git;hud;activity;commits;agent;COSMIC;Applet;
+Actions=Settings;ToggleHud;Quit;
 X-CosmicApplet=true
 X-CosmicShrinkable=true
 X-HostWaylandDisplay=true
 X-CosmicHoverPopup=Auto
+
+[DesktopAction Settings]
+Name=Open Settings
+Exec=${BIN_DIR}/cosmic-applet-git-hud --settings
+
+[DesktopAction ToggleHud]
+Name=Toggle HUD Overlay
+Exec=${BIN_DIR}/cosmic-applet-git-hud --toggle-hud
+
+[DesktopAction Quit]
+Name=Stop Git HUD
+Exec=${BIN_DIR}/cosmic-applet-git-hud --quit
 EOF
 chmod 644 "${APP_DIR}/com.system76.CosmicAppletGitHud.desktop"
 

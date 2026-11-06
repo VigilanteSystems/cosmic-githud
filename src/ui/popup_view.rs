@@ -223,18 +223,23 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
             ]
             .spacing(4),
             cosmic::iced::widget::space::horizontal(),
-            button::destructive("Quit Applet").on_press(Message::QuitApp),
+            button::destructive("Stop Git HUD").on_press(Message::QuitApp),
         ]
         .align_y(cosmic::iced::Alignment::Center);
 
-        column![header, sections]
+        let footer = row![
+            cosmic::iced::widget::space::horizontal(),
+            button::destructive("Stop Git HUD").on_press(Message::QuitApp),
+        ];
+
+        column![header, sections, footer]
             .spacing(20)
             .width(Length::Fill)
             .into()
     } else {
         let footer = row![
             cosmic::iced::widget::space::horizontal(),
-            button::destructive("Quit Git HUD").on_press(Message::QuitApp),
+            button::destructive("Stop Git HUD").on_press(Message::QuitApp),
         ];
         column![sections, footer]
             .spacing(12)

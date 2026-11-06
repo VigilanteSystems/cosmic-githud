@@ -14,7 +14,7 @@ libcosmic = { git = "https://github.com/pop-os/libcosmic.git", default-features 
 # Git and file watching. Wired in Task 2.
 gix = { version = "0.66", default-features = false, features = ["max-performance-safe", "revision", "status"] }
 notify = "6.1"
-tokio = { version = "1", features = ["sync", "time", "rt-multi-thread", "signal", "macros"] }
+tokio = { version = "1", features = ["sync", "time", "rt-multi-thread", "signal", "macros", "net", "io-util"] }
 serde = { version = "1.0", features = ["derive"] }
 rfd = "0.17.2"
 

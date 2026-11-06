@@ -9,7 +9,20 @@ Type=Application
 StartupNotify=false
 Categories=COSMIC;Development;Utility;
 Keywords=git;hud;activity;commits;agent;COSMIC;Applet;
+Actions=Settings;ToggleHud;Quit;
 X-CosmicApplet=true
 X-CosmicShrinkable=true
 X-HostWaylandDisplay=true
 X-CosmicHoverPopup=Auto
+
+[DesktopAction Settings]
+Name=Open Settings
+Exec=cosmic-applet-git-hud --settings
+
+[DesktopAction ToggleHud]
+Name=Toggle HUD Overlay
+Exec=cosmic-applet-git-hud --toggle-hud
+
+[DesktopAction Quit]
+Name=Stop Git HUD
+Exec=cosmic-applet-git-hud --quit
