@@ -54,6 +54,7 @@ pub enum Message {
     RemoveRepo(usize),
     SetHudPosition(HudPosition),
     SetGitClientCmd(String),
+    LaunchExternalClient(PathBuf),
 }
 
 /// Map [`HudPosition`] enum to Wayland layer-shell anchor and screen margins.
@@ -364,6 +365,12 @@ impl cosmic::Application for GitHudApp {
                         self.active_repo_idx = self.config.repos.len() - 1;
                     }
                 }
+            }
+            Message::LaunchExternalClient(path) => {
+                let _ = crate::launcher::launch_git_client(
+                    self.config.git_client_cmd.as_deref(),
+                    &path,
+                );
             }
         }
         Task::none()

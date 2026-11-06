@@ -34,5 +34,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Ambient Activity Bubbler and External Client Dispatch (Task 8)**
+- [x] **Track: Ambient Activity Bubbler and External Client Dispatch (Task 8)**
   *Link: [./tracks/ambient_activity_bubbler_20261106/](./tracks/ambient_activity_bubbler_20261106/)*

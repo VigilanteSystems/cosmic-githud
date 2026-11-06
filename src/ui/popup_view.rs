@@ -35,9 +35,12 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
             let hud_toggle = toggler(repo.show_on_hud)
                 .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
 
+            let launch_btn =
+                button::text("Open").on_press(Message::LaunchExternalClient(repo.path.clone()));
+
             let remove_btn = button::text("✕").on_press(Message::RemoveRepo(idx));
 
-            let right_control = row![status_badge, hud_toggle, remove_btn].spacing(8);
+            let right_control = row![status_badge, hud_toggle, launch_btn, remove_btn].spacing(6);
 
             let item = settings::item(repo.name.clone(), container(right_control));
 
@@ -50,7 +53,17 @@ pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
     // Selected repo graph canvas deep-dive
     let mut commit_view = column![].spacing(6).padding(8);
     if let Some(active_repo) = app.config.repos.get(app.active_repo_idx) {
-        commit_view = commit_view.push(text(format!("Git DAG: {}", active_repo.name)).size(13));
+        let launch_active = button::text("Open in External Git Client")
+            .on_press(Message::LaunchExternalClient(active_repo.path.clone()));
+
+        commit_view = commit_view.push(
+            row![
+                text(format!("Git DAG: {}", active_repo.name)).size(13),
+                launch_active,
+            ]
+            .spacing(8)
+            .align_y(cosmic::iced::Alignment::Center),
+        );
 
         if let Some(layout) = app.repos_data.get(&active_repo.path) {
             commit_view = commit_view.push(view_graph(layout.clone(), 1.0));
