@@ -112,14 +112,28 @@ for size in 16 22 24 32 48 64 128 256 512 1024; do
     fi
 done
 
+# Clean up legacy placeholder SVG icons if present (ensures desktop loads official GitHUD logo)
+rm -f "${ICON_DIR}/com.system76.CosmicAppletGitHud.svg"
+rm -f "${ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
+rm -f "${PREFIX}/share/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.svg"
+rm -f "${PREFIX}/share/icons/com.system76.CosmicAppletGitHud-symbolic.svg"
+FLATPAK_ICON_DIR="${HOME}/.local/share/flatpak/exports/share/icons/hicolor/scalable/apps"
+FLATPAK_SYMBOLIC_DIR="${HOME}/.local/share/flatpak/exports/share/icons/hicolor/symbolic/apps"
+if [[ -d "${FLATPAK_ICON_DIR}" ]]; then
+    rm -f "${FLATPAK_ICON_DIR}/com.system76.CosmicAppletGitHud.svg"
+    rm -f "${FLATPAK_ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
+fi
+if [[ -d "${FLATPAK_SYMBOLIC_DIR}" ]]; then
+    rm -f "${FLATPAK_SYMBOLIC_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
+fi
+
 # Install primary scalable and high-res icons
 if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.png" ]]; then
     echo "==> Installing full-color PNG icon to ${ICON_DIR}..."
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.png" "${ICON_DIR}/com.system76.CosmicAppletGitHud.png"
-fi
-
-if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.svg" ]]; then
-    install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.svg" "${ICON_DIR}/com.system76.CosmicAppletGitHud.svg"
+    if [[ -d "${FLATPAK_ICON_DIR}" ]]; then
+        install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud.png" "${FLATPAK_ICON_DIR}/com.system76.CosmicAppletGitHud.png"
+    fi
 fi
 
 # Install symbolic icons for panel and tray
@@ -129,21 +143,8 @@ if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" ]]
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" "${ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.png"
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" "${PREFIX}/share/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.png"
     install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" "${PREFIX}/share/icons/com.system76.CosmicAppletGitHud-symbolic.png"
-fi
-
-if [[ -f "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" ]]; then
-    install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
-    install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${PREFIX}/share/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.svg"
-    install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${PREFIX}/share/icons/com.system76.CosmicAppletGitHud-symbolic.svg"
-    
-    # Also install to Flatpak export icons if present (ensures cosmic-panel sees icon in its XDG_DATA_DIRS)
-    FLATPAK_ICON_DIR="${HOME}/.local/share/flatpak/exports/share/icons/hicolor/scalable/apps"
-    FLATPAK_SYMBOLIC_DIR="${HOME}/.local/share/flatpak/exports/share/icons/hicolor/symbolic/apps"
-    if [[ -d "${FLATPAK_ICON_DIR}" ]]; then
-        install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${FLATPAK_ICON_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
-    fi
     if [[ -d "${FLATPAK_SYMBOLIC_DIR}" ]]; then
-        install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.svg" "${FLATPAK_SYMBOLIC_DIR}/com.system76.CosmicAppletGitHud-symbolic.svg"
+        install -m 644 "${ROOT_DIR}/resources/com.system76.CosmicAppletGitHud-symbolic.png" "${FLATPAK_SYMBOLIC_DIR}/com.system76.CosmicAppletGitHud-symbolic.png"
     fi
 fi
 
