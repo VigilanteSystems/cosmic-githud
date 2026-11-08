@@ -5,7 +5,6 @@
 use cosmic::widget::{button, column, row, settings, text};
 use cosmic::Element;
 
-use crate::ui::settings::centered_block;
 use crate::ui::{GitHudApp, Message};
 
 const WEBSITE: &str = "https://www.vigilantesystems.de";
@@ -48,6 +47,8 @@ fn support_button(
 
 /// Render the About settings page.
 pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
+    let github = support_button(ICON_GITHUB, "GitHub", GITHUB);
+
     let byline = row![
         text("Made by").size(12),
         button::link("VigilanteSystems").on_press(Message::OpenUrl(WEBSITE.to_string())),
@@ -55,21 +56,26 @@ pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
     .spacing(6)
     .align_y(cosmic::iced::Alignment::Center);
 
-    let support = row![
+    let sponsors = row![
         support_button(ICON_BMC, "Buy me a coffee", BMC),
         support_button(ICON_KOFI, "Ko-fi", KOFI),
         support_button(ICON_PAYPAL, "PayPal", PAYPAL),
-        support_button(ICON_GITHUB, "GitHub", GITHUB),
     ]
     .spacing(8);
 
+    let content = column![
+        github,
+        text("Calm peripheral Git activity monitor for COSMIC Desktop.").size(12),
+        byline,
+        text("Sponsor me:").size(12),
+        sponsors,
+    ]
+    .spacing(10)
+    .width(cosmic::iced::Length::Fill)
+    .align_x(cosmic::iced::Alignment::Center);
+
     settings::section()
         .title("About GitHUD")
-        .add(centered_block(
-            text("Calm peripheral Git activity monitor for COSMIC Desktop.").size(12),
-            column![byline, support]
-                .spacing(12)
-                .align_x(cosmic::iced::Alignment::Center),
-        ))
+        .add(content)
         .into()
 }
