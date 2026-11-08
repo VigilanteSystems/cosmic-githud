@@ -21,6 +21,12 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             button::suggested("+ Add Repository Folder").on_press(Message::PickFolder),
         ));
     } else {
+        // Add-folder row sits at the top of the page.
+        repo_section = repo_section.add(settings::item(
+            "Add another folder to watch:",
+            button::suggested("+ Add Repository Folder").on_press(Message::PickFolder),
+        ));
+
         for (idx, repo) in app.config.repos.iter().enumerate() {
             let repo_color = repo
                 .color
@@ -64,11 +70,6 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
 
             repo_section = repo_section.add(item_row);
         }
-
-        repo_section = repo_section.add(settings::item(
-            "Add another folder to watch:",
-            button::suggested("+ Add Repository Folder").on_press(Message::PickFolder),
-        ));
     }
     content = content.push(repo_section);
 
