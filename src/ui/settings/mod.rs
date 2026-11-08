@@ -18,11 +18,11 @@ pub mod repositories;
 
 /// The settings content: about card, HUD cards, repositories, version card.
 ///
-/// Cards occupy half of the window width and are centered, leaving empty space
-/// on both sides.
+/// Cards use a fixed minimum width (10% wider than the old half-window width)
+/// and are centered, leaving empty space on both sides.
 fn settings_pane(app: &GitHudApp) -> Element<'_, Message> {
-    let content = container(repositories::page(app)).width(Length::FillPortion(2));
-    let spacer = || cosmic::iced::widget::space::horizontal().width(Length::FillPortion(1));
+    let content = container(repositories::page(app)).width(Length::Fixed(375.0));
+    let spacer = cosmic::iced::widget::space::horizontal;
 
     let centered = row![spacer(), content, spacer()];
 
