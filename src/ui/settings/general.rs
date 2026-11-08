@@ -38,7 +38,9 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         } else {
             button::custom(text(label).size(11)).class(cosmic::theme::Button::Standard)
         };
-        btn.padding([2, 6]).on_press(Message::SetHudPosition(pos))
+        btn.width(cosmic::iced::Length::Fixed(100.0))
+            .padding([2, 6])
+            .on_press(Message::SetHudPosition(pos))
     };
 
     let pos_grid = column![
@@ -65,7 +67,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
 
     content = content.push(settings::section().title("HUD Screen Position").add(
         crate::ui::settings::centered_block(
-            text("Select screen anchor for transparent desktop HUD:").size(12),
+            text("Select screen anchor for transparent desktop HUD:"),
             container(pos_grid).padding(4),
         ),
     ));
@@ -129,7 +131,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         settings::section()
             .title("Repository Display Lifetime")
             .add(crate::ui::settings::centered_block(
-                text("Hide repository lines after inactivity:").size(12),
+                text("Hide repository lines after inactivity:"),
                 ttl_control,
             )),
     );

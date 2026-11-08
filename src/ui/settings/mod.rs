@@ -101,7 +101,7 @@ pub fn centered_block<'a>(
 ) -> Element<'a, Message> {
     container(
         column![label.into(), control.into()]
-            .spacing(8)
+            .spacing(cosmic::theme::spacing().space_xs)
             .align_x(cosmic::iced::Alignment::Center),
     )
     .width(Length::Fill)
