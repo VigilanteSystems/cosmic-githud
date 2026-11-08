@@ -72,9 +72,9 @@ pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
         headline,
         github,
         byline,
-        text("If you like, buy me a coffee:"),
+        text("If you like, you can buy me a coffee at:"),
         sponsors,
-        cosmic::widget::text::heading("Thank you!"),
+        cosmic::widget::text::heading("Thank you, for your support!"),
     ]
     .spacing(10)
     .width(cosmic::iced::Length::Fill)
