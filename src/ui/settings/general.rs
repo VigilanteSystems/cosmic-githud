@@ -70,9 +70,6 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         ),
     ));
 
-    // Appearance controls now live on the General page.
-    content = content.push(crate::ui::settings::appearance::page(app));
-
     // --- Repository display lifetime --------------------------------------
     let current_ttl = app.config.hud_repo_ttl_secs;
 

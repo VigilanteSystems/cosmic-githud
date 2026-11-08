@@ -13,7 +13,6 @@ use cosmic::Element;
 use crate::ui::{GitHudApp, Message};
 
 pub mod about;
-pub mod appearance;
 pub mod general;
 pub mod picker;
 pub mod repositories;

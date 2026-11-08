@@ -98,16 +98,35 @@ pub fn resolve_hud_background(cfg: &GitHudConfig) -> (cosmic::iced::Color, f32) 
     resolve_background(cfg.hud_bg_color.as_deref(), cfg.hud_bg_opacity)
 }
 
-/// Resolve a repository's backdrop, falling back to the global values.
+/// Resolve a repository's backdrop.
+///
+/// A repo that defines its own tint defaults to a visible `0.85` alpha (unless
+/// it also sets `bg_opacity`). Repos without a tint inherit the global tint and
+/// global opacity.
 #[must_use]
 pub fn resolve_repo_background(
     cfg: &GitHudConfig,
     repo: &crate::model::WatchedRepo,
 ) -> (cosmic::iced::Color, f32) {
-    resolve_background(
-        repo.bg_color.as_deref().or(cfg.hud_bg_color.as_deref()),
-        repo.bg_opacity.or(cfg.hud_bg_opacity),
-    )
+    match repo.bg_color.as_deref() {
+        Some(tint) => {
+            // A repo-specific tint is fully opaque unless the repo sets its
+            // own opacity in the picker.
+            let (color, alpha) = resolve_background(Some(tint), repo.bg_opacity);
+            (
+                color,
+                if repo.bg_opacity.is_some() {
+                    alpha
+                } else {
+                    1.0
+                },
+            )
+        }
+        None => resolve_background(
+            cfg.hud_bg_color.as_deref(),
+            repo.bg_opacity.or(cfg.hud_bg_opacity),
+        ),
+    }
 }
 
 /// Format elapsed seconds into human-readable calm recency.
@@ -254,7 +273,9 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     .spacing(6)
                 };
 
-                let bubble_container = if app.config.hud_bubble_bg {
+                // Backdrops are always drawn now that the global switch is
+                // gone; per-repo tint/opacity override the global fallback.
+                let bubble_container = {
                     let (bg_rgb, bg_alpha) = resolve_repo_background(&app.config, repo);
                     let bg_color =
                         cosmic::iced::Color::from_rgba(bg_rgb.r, bg_rgb.g, bg_rgb.b, bg_alpha);
@@ -273,8 +294,6 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                                 ..Default::default()
                             }
                         }))
-                } else {
-                    container(bubble_content).padding(if is_fresh { 6 } else { 3 })
                 };
 
                 hud_column = hud_column.push(bubble_container);
@@ -394,5 +413,55 @@ mod tests {
         assert_eq!(format_recency(86400 * 25), "25d ago");
         assert_eq!(format_recency(86400 * 60), "2m ago");
         assert_eq!(format_recency(86400 * 400), "1y ago");
+    }
+
+    fn repo_with(bg_color: Option<&str>, bg_opacity: Option<f32>) -> crate::model::WatchedRepo {
+        crate::model::WatchedRepo {
+            name: "r".to_string(),
+            path: std::path::PathBuf::from("/tmp/r"),
+            show_on_hud: true,
+            color: None,
+            bg_color: bg_color.map(str::to_string),
+            bg_opacity,
+        }
+    }
+
+    #[test]
+    fn repo_tint_overrides_global_and_defaults_opaque() {
+        let cfg = GitHudConfig {
+            hud_bg_color: Some("#14141e".to_string()),
+            hud_bg_opacity: Some(0.18),
+            ..Default::default()
+        };
+        let repo = repo_with(Some("#be185d"), None);
+        let (color, alpha) = resolve_repo_background(&cfg, &repo);
+        assert_eq!(crate::model::color_to_hex(color), "#be185d");
+        assert!((alpha - 1.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn repo_without_tint_inherits_global_tint_and_alpha() {
+        let cfg = GitHudConfig {
+            hud_bg_color: Some("#1e293b".to_string()),
+            hud_bg_opacity: Some(0.4),
+            ..Default::default()
+        };
+        let repo = repo_with(None, None);
+        let (color, alpha) = resolve_repo_background(&cfg, &repo);
+        assert_eq!(crate::model::color_to_hex(color), "#1e293b");
+        assert!((alpha - 0.4).abs() < 0.001);
+    }
+
+    #[test]
+    fn repo_opacity_overrides_global_tint() {
+        let cfg = GitHudConfig {
+            hud_bg_color: Some("#14141e".to_string()),
+            hud_bg_opacity: Some(0.2),
+            ..Default::default()
+        };
+        let repo = repo_with(None, Some(0.7));
+        let (color, alpha) = resolve_repo_background(&cfg, &repo);
+        assert_eq!(crate::model::color_to_hex(color), "#14141e");
+        assert!((alpha - 0.7).abs() < 0.001);
     }
 }

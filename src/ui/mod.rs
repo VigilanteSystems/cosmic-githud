@@ -95,11 +95,6 @@ pub enum Message {
     RemoveRepo(usize),
     SetHudPosition(HudPosition),
     SetRepoColor(usize, Option<String>),
-    ToggleColorCommitText(bool),
-    ToggleHudBubbleBg(bool),
-    SetHudBgColor(String),
-    SetHudBgOpacity(f32),
-    SelectHudBgPreset(String, f32),
     SetRepoTtl(Option<u64>),
     SetTtlHours(u64),
     SetTtlMinutes(u64),
@@ -539,27 +534,6 @@ impl cosmic::Application for GitHudApp {
                     repo.color = color;
                     let _ = save_config(&self.config);
                 }
-            }
-            Message::ToggleColorCommitText(enabled) => {
-                self.config.color_commit_text = enabled;
-                let _ = save_config(&self.config);
-            }
-            Message::ToggleHudBubbleBg(enabled) => {
-                self.config.hud_bubble_bg = enabled;
-                let _ = save_config(&self.config);
-            }
-            Message::SetHudBgColor(color) => {
-                self.config.hud_bg_color = Some(color);
-                let _ = save_config(&self.config);
-            }
-            Message::SetHudBgOpacity(opacity) => {
-                self.config.hud_bg_opacity = Some(opacity.clamp(0.0, 1.0));
-                let _ = save_config(&self.config);
-            }
-            Message::SelectHudBgPreset(rgb, opacity) => {
-                self.config.hud_bg_color = Some(rgb);
-                self.config.hud_bg_opacity = Some(opacity.clamp(0.0, 1.0));
-                let _ = save_config(&self.config);
             }
             Message::SetRepoTtl(ttl) => {
                 self.config.hud_repo_ttl_secs = ttl;

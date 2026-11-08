@@ -1,0 +1,8 @@
+{
+  "track_id": "settings_simplify_cards_repo_checkbox_20261108",
+  "type": "refactor",
+  "status": "complete",
+  "created_at": "2026-11-08T00:00:00Z",
+  "updated_at": "2026-11-08T00:00:00Z",
+  "description": "Remove HUD Appearance/Backdrop cards; move repo activate checkbox to far right"
+}

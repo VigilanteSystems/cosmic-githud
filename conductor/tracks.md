@@ -101,3 +101,13 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Settings Nav Reorder/Rename + Per-Repo Backdrop**
   *Link: [./tracks/settings_nav_repo_backdrop_20261108/](./tracks/settings_nav_repo_backdrop_20261108/)*
+
+---
+
+- [x] **Track: Per-Repo Backdrop Visibility (Opaque Default)**
+  *Link: [./tracks/hud_repo_backdrop_visibility_20261108/](./tracks/hud_repo_backdrop_visibility_20261108/)*
+
+---
+
+- [x] **Track: Simplify Settings Cards + Repo Checkbox Position**
+  *Link: [./tracks/settings_simplify_cards_repo_checkbox_20261108/](./tracks/settings_simplify_cards_repo_checkbox_20261108/)*
