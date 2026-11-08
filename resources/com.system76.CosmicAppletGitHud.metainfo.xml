@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.system76.CosmicAppletGitHud</id>
+  <name>GitHUD</name>
+  <summary>Ambient Git activity monitor for COSMIC</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description>
+    <p>
+      Event-driven Git activity monitor for the COSMIC desktop: a click-through
+      HUD and a panel status item with repository colors, per-repo backdrops,
+      and a configurable display lifetime.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.system76.CosmicAppletGitHud.desktop</launchable>
+  <releases>
+    <release version="0.1.0" date="2026-11-08"/>
+  </releases>
+</component>

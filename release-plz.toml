@@ -1,0 +1,21 @@
+# release-plz: single SemVer tag for the application crate.
+#
+# Versioning model:
+#   - Cargo.toml `version` is the source of truth (SemVer MAJOR.MINOR.PATCH).
+#   - Releases are tagged `v<version>` (e.g. v1.23.42).
+#   - Conventional Commits decide the bump (feat -> minor, fix -> patch,
+#     breaking change -> major).
+#
+# git_only = true: this app is not published to crates.io; release-plz reads
+# the current version from git tags and skips `cargo publish`.
+[workspace]
+git_only = true
+changelog_update = true
+git_release_enable = false
+git_tag_enable = false
+
+[[package]]
+name = "cosmic-applet-git-hud"
+git_tag_name = "v{{ version }}"
+git_tag_enable = true
+git_release_enable = true

@@ -126,3 +126,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: About Support Links (BMC, Ko-fi, PayPal, GitHub)**
   *Link: [./tracks/about_support_links_20261108/](./tracks/about_support_links_20261108/)*
+
+---
+
+- [x] **Track: Versioning System + About Version Card**
+  *Link: [./tracks/versioning_system_display_20261108/](./tracks/versioning_system_display_20261108/)*

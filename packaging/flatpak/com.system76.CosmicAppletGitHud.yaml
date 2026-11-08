@@ -30,7 +30,9 @@ modules:
       - cargo --offline build --release
       - install -Dm755 target/release/cosmic-applet-git-hud /app/bin/cosmic-applet-git-hud
       - install -Dm644 resources/com.system76.CosmicAppletGitHud.desktop /app/share/applications/com.system76.CosmicAppletGitHud.desktop
-      - install -Dm644 resources/com.system76.CosmicAppletGitHud.svg /app/share/icons/hicolor/scalable/apps/com.system76.CosmicAppletGitHud.svg
+      - install -Dm644 resources/com.system76.CosmicAppletGitHud.metainfo.xml /app/share/metainfo/com.system76.CosmicAppletGitHud.metainfo.xml
+      - install -Dm644 resources/icons/hicolor/256x256/apps/com.system76.CosmicAppletGitHud.png /app/share/icons/hicolor/256x256/apps/com.system76.CosmicAppletGitHud.png
+      - install -Dm644 resources/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.png /app/share/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.png
     sources:
       - type: dir
         path: ../../
