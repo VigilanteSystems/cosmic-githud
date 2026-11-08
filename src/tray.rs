@@ -90,15 +90,25 @@ impl ksni::Tray for GitHudTray {
     }
 
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
-        vec![StandardItem {
-            label: "Quit".into(),
-            icon_name: "application-exit".into(),
-            activate: Box::new(|_| {
-                terminate_all_instances();
-            }),
-            ..Default::default()
-        }
-        .into()]
+        vec![
+            StandardItem {
+                label: "GitHUD".into(),
+                activate: Box::new(|_| {
+                    let _ = send_command(IpcCommand::ShowSettings);
+                }),
+                ..Default::default()
+            }
+            .into(),
+            StandardItem {
+                label: "Quit".into(),
+                icon_name: "application-exit".into(),
+                activate: Box::new(|_| {
+                    terminate_all_instances();
+                }),
+                ..Default::default()
+            }
+            .into(),
+        ]
     }
 }
 
