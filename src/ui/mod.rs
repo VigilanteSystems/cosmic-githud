@@ -338,7 +338,7 @@ impl cosmic::Application for GitHudApp {
             last_activity: HashMap::new(),
             active_repo_idx: 0,
             nav_model,
-            selected_page: settings::SettingsPage::General,
+            selected_page: settings::SettingsPage::default(),
             picker_hue: 0.0,
             picker_sat: 1.0,
             picker_val: 1.0,

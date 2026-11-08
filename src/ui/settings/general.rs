@@ -19,7 +19,7 @@ pub const TTL_PRESETS: &[(&str, Option<u64>)] = &[
     ("7d", Some(7 * 24 * 3_600)),
 ];
 
-/// Render the General settings page.
+/// Render the HUD screen position and repository display lifetime cards.
 pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let mut content = column![].spacing(16);
 

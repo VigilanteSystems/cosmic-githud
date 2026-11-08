@@ -21,22 +21,16 @@ pub mod repositories;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SettingsPage {
     #[default]
-    General,
     Repositories,
     About,
 }
 
 impl SettingsPage {
-    pub const ALL: [SettingsPage; 3] = [
-        SettingsPage::Repositories,
-        SettingsPage::General,
-        SettingsPage::About,
-    ];
+    pub const ALL: [SettingsPage; 2] = [SettingsPage::Repositories, SettingsPage::About];
 
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
-            SettingsPage::General => "Settings",
             SettingsPage::Repositories => "Repositories",
             SettingsPage::About => "About",
         }
@@ -46,7 +40,6 @@ impl SettingsPage {
     #[must_use]
     pub const fn icon_name(self) -> &'static str {
         match self {
-            SettingsPage::General => "applications-system-symbolic",
             SettingsPage::Repositories => "folder-symbolic",
             SettingsPage::About => "help-about-symbolic",
         }
@@ -87,7 +80,6 @@ fn nav_rail(app: &GitHudApp) -> Element<'_, Message> {
 /// Content for the currently selected category.
 fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
     match page {
-        SettingsPage::General => general::page(app),
         SettingsPage::Repositories => repositories::page(app),
         SettingsPage::About => about::page(app),
     }
