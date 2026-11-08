@@ -57,7 +57,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
                     .padding([2, 6])
                     .on_press(Message::RemoveRepo(idx));
 
-            let controls = row![color_control, remove_btn, hud_toggle]
+            let controls = row![hud_toggle, color_control, remove_btn]
                 .spacing(8)
                 .align_y(cosmic::iced::Alignment::Center);
 

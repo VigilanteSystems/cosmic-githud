@@ -53,7 +53,6 @@ mod tests {
         }
         assert_eq!(cfg.max_commits_hud, 8);
         assert_eq!(cfg.position, HudPosition::TopRight);
-        assert_eq!(cfg.git_client_cmd, None);
         assert_eq!(cfg.hud_bg_opacity, None);
         assert_eq!(cfg.hud_repo_ttl_secs, None);
         assert!(cfg.repos.is_empty());
@@ -70,7 +69,6 @@ mod tests {
             }],
             max_commits_hud: 12,
             position: HudPosition::BottomLeft,
-            git_client_cmd: Some("gitkraken".to_string()),
             color_commit_text: true,
             hud_bubble_bg: true,
             hud_bg_color: Some("#14141e".to_string()),
@@ -88,7 +86,6 @@ mod tests {
         let legacy_ron = "(repos: [], max_commits_hud: 8)";
         let deserialized: GitHudConfig = ron::from_str(legacy_ron).expect("legacy ron deserialize");
         assert_eq!(deserialized.position, HudPosition::TopRight);
-        assert_eq!(deserialized.git_client_cmd, None);
         assert_eq!(deserialized.max_commits_hud, 8);
         assert_eq!(deserialized.hud_bg_opacity, None);
         assert_eq!(deserialized.hud_repo_ttl_secs, None);

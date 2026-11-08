@@ -7,7 +7,7 @@
 #![forbid(unsafe_code)]
 
 use cosmic::iced::Length;
-use cosmic::widget::{button, column, container, nav_bar, popover, row, scrollable, text};
+use cosmic::widget::{button, column, container, nav_bar, popover, row, scrollable};
 use cosmic::Element;
 
 use crate::ui::{ColorTarget, GitHudApp, Message};
@@ -15,7 +15,6 @@ use crate::ui::{ColorTarget, GitHudApp, Message};
 pub mod about;
 pub mod appearance;
 pub mod general;
-pub mod git_client;
 pub mod picker;
 pub mod repositories;
 
@@ -26,16 +25,14 @@ pub enum SettingsPage {
     General,
     Appearance,
     Repositories,
-    GitClient,
     About,
 }
 
 impl SettingsPage {
-    pub const ALL: [SettingsPage; 5] = [
+    pub const ALL: [SettingsPage; 4] = [
         SettingsPage::General,
         SettingsPage::Appearance,
         SettingsPage::Repositories,
-        SettingsPage::GitClient,
         SettingsPage::About,
     ];
 
@@ -45,7 +42,6 @@ impl SettingsPage {
             SettingsPage::General => "General",
             SettingsPage::Appearance => "Appearance",
             SettingsPage::Repositories => "Repositories",
-            SettingsPage::GitClient => "Git Client",
             SettingsPage::About => "About",
         }
     }
@@ -57,7 +53,6 @@ impl SettingsPage {
             SettingsPage::General => "applications-system-symbolic",
             SettingsPage::Appearance => "applications-graphics-symbolic",
             SettingsPage::Repositories => "folder-symbolic",
-            SettingsPage::GitClient => "applications-utilities-symbolic",
             SettingsPage::About => "help-about-symbolic",
         }
     }
@@ -94,46 +89,21 @@ fn nav_rail(app: &GitHudApp) -> Element<'_, Message> {
         .into()
 }
 
-/// Global error banner rendered above the page content.
-fn error_banner(err_msg: &str) -> Element<'_, Message> {
-    container(
-        column![
-            row![
-                text("Git Client Launch Error")
-                    .size(14)
-                    .font(cosmic::font::semibold()),
-                cosmic::iced::widget::space::horizontal(),
-                button::destructive("Dismiss").on_press(Message::ClearClientError),
-            ]
-            .align_y(cosmic::iced::Alignment::Center),
-            text(err_msg).size(12),
-        ]
-        .spacing(6),
-    )
-    .padding(12)
-    .into()
-}
-
 /// Content for the currently selected category.
 fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
     match page {
         SettingsPage::General => general::page(app),
         SettingsPage::Appearance => appearance::page(app),
         SettingsPage::Repositories => repositories::page(app),
-        SettingsPage::GitClient => git_client::page(app),
         SettingsPage::About => about::page(app),
     }
 }
 
-/// The right-hand pane: banner and selected page in one scroll.
+/// The right-hand pane: selected page in one scroll.
 fn page_pane(app: &GitHudApp) -> Element<'_, Message> {
-    let mut pane = column![].spacing(16);
-
-    if let Some(err_msg) = &app.client_error {
-        pane = pane.push(error_banner(err_msg));
-    }
-
-    pane = pane.push(page_content(app, app.selected_page));
+    let pane = column![]
+        .spacing(16)
+        .push(page_content(app, app.selected_page));
 
     container(pane)
         .width(Length::Fill)

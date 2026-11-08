@@ -42,9 +42,6 @@ pub struct GitHudConfig {
     /// Desktop HUD anchor position on screen.
     #[serde(default)]
     pub position: HudPosition,
-    /// External git client command to execute on click (e.g., "github-desktop", "gitkraken", "xdg-open").
-    #[serde(default)]
-    pub git_client_cmd: Option<String>,
     /// Whether to color the commit text on the HUD using the repository color.
     #[serde(default)]
     pub color_commit_text: bool,

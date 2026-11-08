@@ -75,7 +75,6 @@ pub struct GitHudApp {
     pub picker_hex: String,
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
-    pub client_error: Option<String>,
     pub active_color_target: Option<ColorTarget>,
 }
 
@@ -112,10 +111,6 @@ pub enum Message {
     SelectPickerSwatch(String),
     ApplyPicker,
     NavSelected(nav_bar::Id),
-    SetGitClientCmd(String),
-    SetGitClientCandidate(String),
-    ClearClientError,
-    LaunchExternalClient(PathBuf),
     Ipc(IpcCommand),
     Tick,
     QuitApp,
@@ -351,7 +346,6 @@ impl cosmic::Application for GitHudApp {
             picker_hex: String::new(),
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
-            client_error: None,
             active_color_target: None,
         };
 
@@ -665,24 +659,6 @@ impl cosmic::Application for GitHudApp {
                     self.selected_page = *page;
                 }
             }
-            Message::SetGitClientCmd(cmd) => {
-                let trimmed = cmd.trim();
-                self.config.git_client_cmd = if trimmed.is_empty() {
-                    None
-                } else {
-                    Some(trimmed.to_string())
-                };
-                let _ = save_config(&self.config);
-                self.client_error = None;
-            }
-            Message::SetGitClientCandidate(cmd) => {
-                self.config.git_client_cmd = Some(cmd);
-                let _ = save_config(&self.config);
-                self.client_error = None;
-            }
-            Message::ClearClientError => {
-                self.client_error = None;
-            }
             Message::AddRepo(path) => {
                 if !self.config.repos.iter().any(|r| r.path == path) {
                     let name = path
@@ -720,19 +696,6 @@ impl cosmic::Application for GitHudApp {
                         && !self.config.repos.is_empty()
                     {
                         self.active_repo_idx = self.config.repos.len() - 1;
-                    }
-                }
-            }
-            Message::LaunchExternalClient(path) => {
-                match crate::launcher::launch_git_client(
-                    self.config.git_client_cmd.as_deref(),
-                    &path,
-                ) {
-                    Ok(_) => {
-                        self.client_error = None;
-                    }
-                    Err(err) => {
-                        self.client_error = Some(err);
                     }
                 }
             }

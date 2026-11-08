@@ -75,10 +75,9 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
 - Organised as modular pages behind a `SettingsPage` router:
   - `General`: HUD screen anchor and global repo display TTL.
   - `Appearance`: commit text tint, backdrop presets, opacity slider, custom tint, live HUD preview.
-  - `Repositories`: watched repo list, per-repo color/HUD toggle, activity graph.
-  - `GitClient`: detected client quick-select and custom launch command.
+  - `Repositories`: watched repo list with per-repo color and HUD toggle.
   - `About`: product identity.
-  - `color_picker`: shared hue slider + 64-swatch grid for repo and backdrop colors.
+  - `picker`: custom color picker (SV square, rainbow hue strip, hex field, 64-swatch palette).
 - Window mode shows a left navigation rail; the applet popup stacks all pages in one scroll.
 - Daemon initializes with `Settings::default().is_daemon(true).no_main_window(true)`:
   - No initial window pops up on application launch.
@@ -120,7 +119,6 @@ src/
 ├── model.rs                # Data models: GitHudConfig, RawCommit, DagLayout, HudPosition
 ├── config.rs               # cosmic-config persistence schema
 ├── ipc.rs                  # Unix domain socket IPC listener and client
-├── launcher.rs             # External Git client detector and process dispatcher
 ├── tray.rs                 # Freedesktop StatusNotifierItem (SNI) D-Bus tray
 ├── git_backend/
 │   ├── mod.rs              # Pipeline coordinator and message types
@@ -132,13 +130,12 @@ src/
     ├── graph_canvas.rs     # Canvas renderer with smooth bezier curves and badges
     ├── hud_view.rs         # HUD overlay, TTL filter, backdrop resolver
     └── settings/
-        ├── mod.rs          # SettingsPage router, sidebar/tab navigation
+        ├── mod.rs          # SettingsPage router, nav rail, popovers
         ├── general.rs      # HUD position + repo TTL selector
         ├── appearance.rs   # Text tint, backdrop presets, opacity, live preview
-        ├── repositories.rs # Watched repo list + activity graph
-        ├── git_client.rs   # External Git client selector
-        ├── about.rs        # Product identity
-        └── color_picker.rs # Shared hue slider + 64-swatch grid
+        ├── repositories.rs # Watched repo list (color, remove, HUD toggle)
+        ├── picker.rs       # Custom color picker (SV square, hue strip, palette)
+        └── about.rs        # Product identity
 ```
 
 ---

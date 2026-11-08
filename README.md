@@ -4,7 +4,7 @@
 
 # GitHUD (COSMIC Desktop)
 
-> Event-driven, ambient Git activity monitor and launcher designed specifically for the System76 COSMIC desktop environment (Wayland).
+> Event-driven, ambient Git activity monitor designed specifically for the System76 COSMIC desktop environment (Wayland).
 
 GitHUD operates on the foundational principles of **Calm Computing**: providing ambient peripheral awareness of background AI agent or developer git activity without demanding active attention, stealing input focus, or interrupting flow state.
 
@@ -97,8 +97,6 @@ GitHUD runs as a background daemon decoupled from any specific panel wing, expos
 * **9 Screen Positioning Anchors**:
   * Selectable positions: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`.
   * Safe margins (8px) prevent clipping by desktop borders or panel docks.
-* **External Git Client Delegation**:
-  * Seamlessly launches your dedicated Git GUI client for staging, diffing, and merging (supports GitButler, LazyGit, Sublime Merge, GitKraken, VS Code, or custom command).
 * **Zero Polling & Zero Idle CPU**:
   * Monitors `.git/refs/` and `.git/index` via inotify (`notify` crate).
   * Redraws exclusively upon filesystem git change events.
@@ -223,7 +221,6 @@ Configuration is persisted in `ron` format under:
     ],
     max_commits_hud: 8,
     position: TopRight,
-    git_client_cmd: Some("flatpak run com.gitbutler.gitbutler"),
     color_commit_text: false,
     hud_bubble_bg: true,
     hud_bg_color: Some("#14141e"),
@@ -237,7 +234,6 @@ Configuration is persisted in `ron` format under:
 | `repos` | `Vec<WatchedRepo>` | List of watched Git repository roots with individual HUD toggle and assigned color. |
 | `max_commits_hud` | `usize` | Maximum commits included in the activity DAG (default: `8`). |
 | `position` | `HudPosition` | Screen anchor: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`. |
-| `git_client_cmd` | `Option<String>` | Custom launch command for external Git client. |
 | `color_commit_text` | `bool` | Whether to tint the commit text and badge on the HUD using the repository color (default: `false`). |
 | `hud_bubble_bg` | `bool` | Whether to draw a backdrop background container behind HUD commit bubbles (default: `false`). |
 | `hud_bg_color` | `Option<String>` | Backdrop tint as 6-digit hex (e.g., `"#14141e"`). Legacy 8-digit values still parse; alpha is then taken from `hud_bg_opacity` when set. |
