@@ -19,6 +19,25 @@ pub const TTL_PRESETS: &[(&str, Option<u64>)] = &[
     ("7d", Some(7 * 24 * 3_600)),
 ];
 
+/// Card block with a left-aligned label and a centered control.
+fn card_block<'a>(
+    label: impl Into<Element<'a, Message>>,
+    control: impl Into<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    container(
+        column![
+            label.into(),
+            container(control.into())
+                .width(cosmic::iced::Length::Fill)
+                .align_x(cosmic::iced::Alignment::Center),
+        ]
+        .spacing(cosmic::theme::spacing().space_xs)
+        .width(cosmic::iced::Length::Fill),
+    )
+    .width(cosmic::iced::Length::Fill)
+    .into()
+}
+
 /// Render the HUD screen position and repository display lifetime cards.
 pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let mut content = column![].spacing(16);
@@ -69,12 +88,10 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(6);
 
-    content = content.push(settings::section().title("GitHUD Position").add(
-        crate::ui::settings::centered_block(
-            text("Select screen anchor for transparent desktop HUD:"),
-            container(pos_grid).padding(4),
-        ),
-    ));
+    content = content.push(settings::section().title("GitHUD Position").add(card_block(
+        text("Select screen anchor for transparent desktop HUD:"),
+        container(pos_grid).padding(4),
+    )));
 
     // --- Repository display lifetime --------------------------------------
     let current_ttl = app.config.hud_repo_ttl_secs;
@@ -136,7 +153,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     content = content.push(
         settings::section()
             .title("Repository Display Lifetime")
-            .add(crate::ui::settings::centered_block(
+            .add(card_block(
                 text("Hide repository lines after inactivity:"),
                 ttl_control,
             )),
