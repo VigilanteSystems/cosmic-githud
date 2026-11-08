@@ -66,6 +66,7 @@ fn nav_rail(app: &GitHudApp) -> Element<'_, Message> {
         button::destructive("Stop GitHUD").on_press(Message::QuitApp),
     ]
     .spacing(sp.space_xxs)
+    .align_x(cosmic::iced::Alignment::Center)
     .width(Length::Shrink)
     .height(Length::Fill);
 
