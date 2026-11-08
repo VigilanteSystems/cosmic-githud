@@ -45,6 +45,19 @@ pub fn terminate_all_instances() {
     std::process::exit(0);
 }
 
+/// Open a URL in the user's default browser.
+fn open_url(url: &str) {
+    if std::process::Command::new("xdg-open")
+        .arg(url)
+        .spawn()
+        .is_err()
+    {
+        let _ = std::process::Command::new("gio")
+            .args(["open", url])
+            .spawn();
+    }
+}
+
 /// Initialization flags passed from `main` to `Application::init`.
 #[derive(Default, Debug)]
 pub struct AppFlags {
@@ -107,6 +120,7 @@ pub enum Message {
     SetPickerOpacity(f32),
     SelectPickerSwatch(String),
     ApplyPicker,
+    OpenUrl(String),
     NavSelected(nav_bar::Id),
     Ipc(IpcCommand),
     Tick,
@@ -656,6 +670,9 @@ impl cosmic::Application for GitHudApp {
                     let _ = save_config(&self.config);
                 }
                 self.active_color_target = None;
+            }
+            Message::OpenUrl(url) => {
+                open_url(&url);
             }
             Message::CloseColorPicker => {
                 self.active_color_target = None;

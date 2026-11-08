@@ -121,3 +121,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: About Page Centering**
   *Link: [./tracks/about_page_center_20261108/](./tracks/about_page_center_20261108/)*
+
+---
+
+- [x] **Track: About Support Links (BMC, Ko-fi, PayPal, GitHub)**
+  *Link: [./tracks/about_support_links_20261108/](./tracks/about_support_links_20261108/)*
