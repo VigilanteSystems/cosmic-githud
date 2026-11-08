@@ -27,7 +27,6 @@ use crate::model::{
     color_to_hsv, hsv_to_hex, parse_hex_color, unix_now, DagLayout, GitHudConfig, HudPosition,
     WatchedRepo,
 };
-use crate::ui::settings::SettingsPage;
 
 pub mod graph_canvas;
 pub mod hud_view;
@@ -65,7 +64,6 @@ pub struct GitHudApp {
     pub repos_data: HashMap<PathBuf, DagLayout>,
     pub last_activity: HashMap<PathBuf, i64>,
     pub active_repo_idx: usize,
-    pub selected_category: settings::SettingsPage,
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
     pub client_error: Option<String>,
@@ -106,7 +104,6 @@ pub enum Message {
     SetGitClientCandidate(String),
     ClearClientError,
     LaunchExternalClient(PathBuf),
-    SelectSettingsCategory(SettingsPage),
     Ipc(IpcCommand),
     Tick,
     QuitApp,
@@ -311,7 +308,6 @@ impl cosmic::Application for GitHudApp {
             repos_data: HashMap::new(),
             last_activity: HashMap::new(),
             active_repo_idx: 0,
-            selected_category: SettingsPage::General,
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
             client_error: None,
@@ -647,9 +643,6 @@ impl cosmic::Application for GitHudApp {
             }
             Message::ClearClientError => {
                 self.client_error = None;
-            }
-            Message::SelectSettingsCategory(page) => {
-                self.selected_category = page;
             }
             Message::AddRepo(path) => {
                 if !self.config.repos.iter().any(|r| r.path == path) {

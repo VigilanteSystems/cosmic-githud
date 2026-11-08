@@ -1,9 +1,7 @@
-//! Settings window: Windows Server–style two-pane list.
+//! Settings window: single scrollable page, all sections visible.
 //!
-//! Left pane is a plain text list of categories (one row each). Clicking a row
-//! swaps the right pane to that category's grouped settings. No collapsible
-//! drawers, no nested scroll frames, no bubbly nav buttons — just a flat text
-//! list of categories and rows of settings.
+//! Restores the original "see everything at once" behavior, with elements
+//! grouped so related settings sit together.
 
 #![forbid(unsafe_code)]
 
@@ -20,84 +18,7 @@ pub mod general;
 pub mod git_client;
 pub mod repositories;
 
-/// Settings categories, in UX order: most-used/core first, integration last.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SettingsPage {
-    #[default]
-    General,
-    Appearance,
-    Repositories,
-    GitClient,
-    About,
-}
-
-impl SettingsPage {
-    pub const ALL: [SettingsPage; 5] = [
-        SettingsPage::General,
-        SettingsPage::Appearance,
-        SettingsPage::Repositories,
-        SettingsPage::GitClient,
-        SettingsPage::About,
-    ];
-
-    #[must_use]
-    pub const fn title(self) -> &'static str {
-        match self {
-            SettingsPage::General => "General",
-            SettingsPage::Appearance => "HUD Appearance",
-            SettingsPage::Repositories => "Repositories",
-            SettingsPage::GitClient => "External Git Client",
-            SettingsPage::About => "About",
-        }
-    }
-}
-
-/// Left navigation row for one category.
-fn nav_row(page: SettingsPage, selected: SettingsPage) -> Element<'static, Message> {
-    let is_selected = selected == page;
-    let btn = if is_selected {
-        button::text(page.title())
-            .class(cosmic::theme::Button::Suggested)
-            .width(Length::Fill)
-            .padding([8, 12])
-    } else {
-        button::text(page.title())
-            .class(cosmic::theme::Button::Standard)
-            .width(Length::Fill)
-            .padding([8, 12])
-    };
-    btn.on_press(Message::SelectSettingsCategory(page)).into()
-}
-
-/// Left text-list column of categories.
-fn category_nav(app: &GitHudApp) -> Element<'_, Message> {
-    let mut col = column![].spacing(2).width(Length::Fixed(170.0));
-    for page in SettingsPage::ALL {
-        col = col.push(nav_row(page, app.selected_category));
-    }
-    container(col)
-        .padding([16, 8])
-        .width(Length::Fixed(170.0))
-        .into()
-}
-
-/// Right pane: grouped settings items for the selected category.
-fn settings_pane(app: &GitHudApp) -> Element<'_, Message> {
-    let content = match app.selected_category {
-        SettingsPage::General => general::page(app),
-        SettingsPage::Appearance => appearance::page(app),
-        SettingsPage::Repositories => repositories::page(app),
-        SettingsPage::GitClient => git_client::page(app),
-        SettingsPage::About => about::page(app),
-    };
-
-    scrollable(container(content).width(Length::Fill))
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
-}
-
-/// Global error banner rendered above the body.
+/// Global error banner rendered above the settings.
 fn error_banner(err_msg: &str) -> Element<'_, Message> {
     container(
         column![
@@ -126,19 +47,31 @@ fn footer() -> Element<'static, Message> {
     .into()
 }
 
-/// Build the full settings body.
+/// Build the full settings page. All sections are expanded, grouped so
+/// related controls sit together:
+///   1. Watched Repositories   — what is monitored
+///   2. HUD Screen Position    — where it shows
+///   3. HUD Appearance & Colors— how it looks (backdrop, opacity, tint)
+///   4. External Git Client    — how repos are opened
 pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
-    let mut content = column![].spacing(0);
+    let mut content = column![].spacing(16);
 
     if let Some(err_msg) = &app.client_error {
         content = content.push(error_banner(err_msg));
     }
 
-    let body = row![category_nav(app), settings_pane(app)]
-        .spacing(0)
-        .height(Length::Fill);
+    content = content.push(repositories::page(app));
+    content = content.push(general::page(app));
+    content = content.push(appearance::page(app));
 
-    content = content.push(body);
+    if app.active_color_target.is_some() {
+        if let Some(picker) = color_picker::build(app) {
+            content = content.push(picker);
+        }
+    }
+
+    content = content.push(git_client::page(app));
+    content = content.push(about::page(app));
     content = content.push(footer());
 
     content.into()
@@ -149,8 +82,7 @@ pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
     scrollable(
         container(build_settings_content(app))
             .padding(20)
-            .width(Length::Fill)
-            .height(Length::Fill),
+            .width(Length::Fill),
     )
     .into()
 }
