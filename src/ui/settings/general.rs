@@ -69,7 +69,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(6);
 
-    content = content.push(settings::section().title("HUD Screen Position").add(
+    content = content.push(settings::section().title("GitHUD Position").add(
         crate::ui::settings::centered_block(
             text("Select screen anchor for transparent desktop HUD:"),
             container(pos_grid).padding(4),
