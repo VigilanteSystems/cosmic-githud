@@ -111,3 +111,13 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Simplify Settings Cards + Repo Checkbox Position**
   *Link: [./tracks/settings_simplify_cards_repo_checkbox_20261108/](./tracks/settings_simplify_cards_repo_checkbox_20261108/)*
+
+---
+
+- [x] **Track: Lifetime + Position Alignment**
+  *Link: [./tracks/settings_lifetime_position_align_20261108/](./tracks/settings_lifetime_position_align_20261108/)*
+
+---
+
+- [x] **Track: About Page Centering**
+  *Link: [./tracks/about_page_center_20261108/](./tracks/about_page_center_20261108/)*

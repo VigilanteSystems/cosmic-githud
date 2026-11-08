@@ -33,10 +33,14 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             label.to_string()
         };
 
+        let content = text(label)
+            .size(11)
+            .width(cosmic::iced::Length::Fill)
+            .center();
         let btn = if is_selected {
-            button::custom(text(label).size(11)).class(cosmic::theme::Button::Suggested)
+            button::custom(content).class(cosmic::theme::Button::Suggested)
         } else {
-            button::custom(text(label).size(11)).class(cosmic::theme::Button::Standard)
+            button::custom(content).class(cosmic::theme::Button::Standard)
         };
         btn.width(cosmic::iced::Length::Fixed(100.0))
             .padding([2, 6])
@@ -124,8 +128,10 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(8);
 
-    // Presets and custom H/M/S fields are one control element.
-    let ttl_control = column![ttl_row, custom_row].spacing(8);
+    // Custom H/M/S fields above the presets; both rows centered.
+    let ttl_control = column![custom_row, ttl_row]
+        .spacing(8)
+        .align_x(cosmic::iced::Alignment::Center);
 
     content = content.push(
         settings::section()
