@@ -154,9 +154,9 @@ pub const SWATCH_GRID_64: &[&str] = &[
     "#ffffff", "#cbd5e1", "#94a3b8", "#64748b", "#475569", "#334155", "#1e293b", "#0f172a",
 ];
 
-/// Converts HSV (hue 0..=360, saturation 0..=1, value 0..=1) into a `#RRGGBB` hex string.
+/// Converts HSV (hue 0..=360, saturation 0..=1, value 0..=1) into a color.
 #[must_use]
-pub fn hsv_to_hex(h: f32, s: f32, v: f32) -> String {
+pub fn hsv_to_color(h: f32, s: f32, v: f32) -> cosmic::iced::Color {
     let c = v * s;
     let h_prime = h.rem_euclid(360.0) / 60.0;
     let x = c * (1.0 - ((h_prime % 2.0) - 1.0).abs());
@@ -176,10 +176,24 @@ pub fn hsv_to_hex(h: f32, s: f32, v: f32) -> String {
         (c, 0.0, x)
     };
 
-    let r = ((r1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
-    let g = ((g1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
-    let b = ((b1 + m).clamp(0.0, 1.0) * 255.0).round() as u8;
-    format!("#{r:02x}{g:02x}{b:02x}")
+    cosmic::iced::Color::from_rgb(
+        (r1 + m).clamp(0.0, 1.0),
+        (g1 + m).clamp(0.0, 1.0),
+        (b1 + m).clamp(0.0, 1.0),
+    )
+}
+
+/// Converts HSV (hue 0..=360, saturation 0..=1, value 0..=1) into a `#RRGGBB` hex string.
+#[must_use]
+pub fn hsv_to_hex(h: f32, s: f32, v: f32) -> String {
+    let c = hsv_to_color(h, s, v);
+
+    format!(
+        "#{:02x}{:02x}{:02x}",
+        (c.r * 255.0).round() as u8,
+        (c.g * 255.0).round() as u8,
+        (c.b * 255.0).round() as u8,
+    )
 }
 
 /// Extracts Hue, Saturation, and Value from a [`cosmic::iced::Color`].
