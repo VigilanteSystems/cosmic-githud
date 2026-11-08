@@ -7,9 +7,10 @@
 #![forbid(unsafe_code)]
 
 use cosmic::iced::Length;
-use cosmic::widget::{button, column, container, nav_bar, popover, row, scrollable, text};
+use cosmic::widget::{button, column, container, nav_bar, popover, row, scrollable, slider, text};
 use cosmic::Element;
 
+use crate::model::{hsv_to_hex, parse_hex_color, SWATCH_GRID_64};
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
 pub mod about;
@@ -140,22 +141,96 @@ fn page_pane(app: &GitHudApp) -> Element<'_, Message> {
         .into()
 }
 
+/// Rainbow-gradient slider class for the hue strip.
+fn rainbow_slider_class() -> cosmic::theme::iced::Slider {
+    use std::rc::Rc;
+
+    fn make() -> Rc<dyn Fn(&cosmic::Theme) -> cosmic::widget::slider::Style> {
+        Rc::new(|theme: &cosmic::Theme| {
+            let mut style = cosmic::widget::slider::Catalog::style(
+                theme,
+                &cosmic::theme::iced::Slider::default(),
+                cosmic::widget::slider::Status::Active,
+            );
+
+            let gradient = cosmic::iced::Background::Gradient(cosmic::iced::Gradient::Linear(
+                cosmic::iced::gradient::Linear::new(cosmic::iced::Radians(90.0)).add_stops(
+                    (0..=7).map(|i| {
+                        let hue = i as f32 * 360.0 / 7.0;
+                        let color = parse_hex_color(&hsv_to_hex(hue, 1.0, 1.0))
+                            .unwrap_or(cosmic::iced::Color::WHITE);
+                        cosmic::iced::gradient::ColorStop {
+                            color,
+                            offset: i as f32 / 7.0,
+                        }
+                    }),
+                ),
+            ));
+
+            style.rail.backgrounds = (gradient, gradient);
+            style.rail.width = 10.0;
+            style
+        })
+    }
+
+    cosmic::theme::iced::Slider::Custom {
+        active: make(),
+        hovered: make(),
+        dragging: make(),
+    }
+}
+
+/// The 64-swatch palette grid, highlighting the current picker color.
+fn swatch_grid(app: &GitHudApp) -> Element<'_, Message> {
+    let mut grid = column![].spacing(2);
+    for chunk in SWATCH_GRID_64.chunks(8) {
+        let mut line = row![].spacing(2);
+        for &hex in chunk {
+            let color = parse_hex_color(hex).unwrap_or(cosmic::iced::Color::WHITE);
+            let is_active = app.picker_hex.eq_ignore_ascii_case(hex);
+            let btn = if is_active {
+                button::custom(text("●").size(12).class(color))
+                    .class(cosmic::theme::Button::Suggested)
+                    .padding([0, 2])
+            } else {
+                button::custom(text("●").size(12).class(color))
+                    .class(cosmic::theme::Button::Standard)
+                    .padding([0, 2])
+            };
+            line = line.push(btn.on_press(Message::SelectPickerSwatch(hex.to_string())));
+        }
+        grid = grid.push(line);
+    }
+    grid.into()
+}
+
 /// The system color picker panel, shown while a picker is open.
 pub fn color_panel(app: &GitHudApp) -> Option<Element<'_, Message>> {
     if !app.color_picker.get_is_active() {
         return None;
     }
+
+    let picker = app
+        .color_picker
+        .builder(Message::ColorPickerUpdate)
+        .save_label("Save")
+        .cancel_label("Cancel")
+        .build("Recent", "Copy to clipboard", "Copied to clipboard");
+
+    let rainbow = column![
+        text("Rainbow strip").size(11),
+        slider(0.0..=360.0, app.picker_hue, Message::SetPickerHue)
+            .step(1.0)
+            .width(Length::Fill)
+            .class(rainbow_slider_class()),
+    ]
+    .spacing(4);
+
     Some(
-        container(
-            app.color_picker
-                .builder(Message::ColorPickerUpdate)
-                .save_label("Save")
-                .cancel_label("Cancel")
-                .build("Recent", "Copy to clipboard", "Copied to clipboard"),
-        )
-        .padding(12)
-        .class(cosmic::theme::Container::Dialog(true))
-        .into(),
+        container(column![picker, rainbow, text("Palette").size(11), swatch_grid(app),].spacing(8))
+            .padding(12)
+            .class(cosmic::theme::Container::Dialog(true))
+            .into(),
     )
 }
 

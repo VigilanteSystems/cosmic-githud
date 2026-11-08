@@ -25,8 +25,8 @@ use crate::git_backend::watcher::RepoWatcher;
 use crate::git_backend::{spawn_repo_pipeline, RepoUpdate};
 use crate::ipc::{cleanup_settings_socket, cleanup_socket, spawn_ipc_listener, IpcCommand};
 use crate::model::{
-    color_to_hex, parse_hex_color, split_ttl, unix_now, DagLayout, GitHudConfig, HudPosition,
-    WatchedRepo,
+    color_to_hex, color_to_hsv, hsv_to_hex, parse_hex_color, split_ttl, unix_now, DagLayout,
+    GitHudConfig, HudPosition, WatchedRepo,
 };
 
 pub mod graph_canvas;
@@ -68,6 +68,8 @@ pub struct GitHudApp {
     pub nav_model: nav_bar::Model,
     pub selected_page: settings::SettingsPage,
     pub color_picker: color_picker::Model,
+    pub picker_hue: f32,
+    pub picker_hex: String,
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
     pub client_error: Option<String>,
@@ -102,6 +104,8 @@ pub enum Message {
     OpenColorPicker(ColorTarget),
     CloseColorPicker,
     ColorPickerUpdate(color_picker::ColorPickerUpdate),
+    SetPickerHue(f32),
+    SelectPickerSwatch(String),
     NavSelected(nav_bar::Id),
     SetGitClientCmd(String),
     SetGitClientCandidate(String),
@@ -334,6 +338,8 @@ impl cosmic::Application for GitHudApp {
             nav_model,
             selected_page: settings::SettingsPage::General,
             color_picker,
+            picker_hue: 0.0,
+            picker_hex: String::new(),
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
             client_error: None,
@@ -596,11 +602,30 @@ impl cosmic::Application for GitHudApp {
                 let fallback = parse_hex_color("#4ade80");
 
                 self.active_color_target = Some(target);
+                self.picker_hue = color_to_hsv(initial).0;
+                self.picker_hex = color_to_hex(initial);
                 self.color_picker = color_picker::Model::new("Hex", "RGB", fallback, Some(initial));
                 let task = self
                     .color_picker
                     .update(color_picker::ColorPickerUpdate::ToggleColorPicker);
                 return task;
+            }
+            Message::SetPickerHue(hue) => {
+                self.picker_hue = hue;
+                let hex = hsv_to_hex(hue, 1.0, 1.0);
+                self.picker_hex = hex.clone();
+                return self
+                    .color_picker
+                    .update(color_picker::ColorPickerUpdate::Input(hex));
+            }
+            Message::SelectPickerSwatch(hex) => {
+                self.picker_hex = hex.clone();
+                if let Some(color) = parse_hex_color(&hex) {
+                    self.picker_hue = color_to_hsv(color).0;
+                }
+                return self
+                    .color_picker
+                    .update(color_picker::ColorPickerUpdate::Input(hex));
             }
             Message::CloseColorPicker => {
                 self.active_color_target = None;
