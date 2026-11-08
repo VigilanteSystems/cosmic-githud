@@ -47,6 +47,11 @@ fn support_button(
 
 /// Render the About settings page.
 pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
+    let headline =
+        cosmic::widget::text::heading("Calm peripheral Git activity monitor for COSMIC Desktop.")
+            .width(cosmic::iced::Length::Fill)
+            .center();
+
     let github = support_button(ICON_GITHUB, "GitHub", GITHUB);
 
     let byline = row![
@@ -63,19 +68,17 @@ pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(8);
 
-    let content = column![
-        github,
-        text("Calm peripheral Git activity monitor for COSMIC Desktop.").size(12),
-        byline,
-        text("Sponsor me:").size(12),
-        sponsors,
+    let thanks = column![
+        text("Thank you!").size(10),
+        text("If you like, buy me a coffee:").size(10),
     ]
-    .spacing(10)
-    .width(cosmic::iced::Length::Fill)
+    .spacing(2)
     .align_x(cosmic::iced::Alignment::Center);
 
-    settings::section()
-        .title("About GitHUD")
-        .add(content)
-        .into()
+    let content = column![headline, github, byline, thanks, sponsors,]
+        .spacing(10)
+        .width(cosmic::iced::Length::Fill)
+        .align_x(cosmic::iced::Alignment::Center);
+
+    settings::section().add(content).into()
 }
