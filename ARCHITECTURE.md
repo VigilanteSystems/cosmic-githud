@@ -58,7 +58,7 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
 - Implements `ksni::Tray` exposing the standard `org.kde.StatusNotifierItem` interface over D-Bus session bus.
 - Run on a dedicated background thread with a multi-threaded Tokio runtime executor to prevent blocking the GUI thread.
 - Automatically detected by `cosmic-applet-status-area` on all connected displays, rendering the symbolic status icon in the status area of every desktop panel simultaneously.
-- Activating the tray icon or selecting "Git HUD Preferences..." sends `IpcCommand::ShowSettings` or `ToggleSettings`.
+- Activating the tray icon or selecting **Open GitHUD** sends `IpcCommand::ShowSettings` or `ToggleSettings`; **Quit** terminates the daemon.
 
 ### 3.2 Transparent Desktop HUD Surface (`src/ui/hud_view.rs`)
 - Created via `app_layer_shell` on `cosmic-client-toolkit` using Wayland `wlr-layer-shell` protocol.
@@ -69,16 +69,21 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
   - 1.0 opacity for 10 seconds following a commit.
   - Decays to resting opacity (0.25).
   - Subtle breathing pulse indicates uncommitted changes or active writing.
+- Every bubble draws a glass backdrop: resolved tint+alpha, hairline 8%-alpha
+  white border, 8px radius.
 
-### 3.3 Dynamic Multi-Window Preferences (`src/ui/settings/`)
+### 3.3 Single-Page Preferences (`src/ui/settings/`)
 - Managed through `libcosmic` with `multi-window` feature enabled.
-- Organised as modular pages behind a `SettingsPage` router:
-  - `General`: HUD screen anchor and global repo display TTL.
-  - `Appearance`: commit text tint, backdrop presets, opacity slider, custom tint, live HUD preview.
-  - `Repositories`: watched repo list with per-repo color and HUD toggle.
-  - `About`: product identity.
-  - `picker`: custom color picker (SV square, rainbow hue strip, hex field, 64-swatch palette).
-- Window mode shows a left navigation rail; the applet popup stacks all pages in one scroll.
+- One centered, scrollable card column (no navigation rail), fixed 454px
+  minimum width, in this order:
+  - `about`: About card (identity, links, support buttons) — first.
+  - `general`: GitHUD Position and Repository Display Lifetime cards.
+  - `repositories`: Watched Repositories card (per-repo color, backdrop swatch,
+    remove, HUD checkbox).
+  - Version card (bottom): app version, code version, Flatpak version.
+- The custom color picker (`picker.rs`) opens as a centered modal overlay
+  (SV square, rainbow hue strip, hex field, 64-swatch palette, opacity for
+  backdrop targets, Cancel/Save).
 - Daemon initializes with `Settings::default().is_daemon(true).no_main_window(true)`:
   - No initial window pops up on application launch.
 - On demand, calls `cosmic::iced::window::open(...)` with `cosmic::iced::window::Position::Centered`.
@@ -101,12 +106,27 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
 - `layout.rs`: Deterministic swimlane DAG positioning algorithm assigning lane indices, parent pointers, and bezier edge geometry.
 
 ### 3.6 Calm Presentation: Backdrop and Repo TTL
-- `hud_view::resolve_hud_background` turns config into `(rgb_tint, alpha)`:
-  - Tint from `hud_bg_color` (6-digit) or the default `#14141e`.
-  - Alpha from `hud_bg_opacity`, else a legacy 8-digit hex alpha, else `0.85`.
-- Bubbles render with an rgba background, a hairline white border (8% alpha), and radius 8 — a simulated glassmorphism that avoids unsupported backdrop blur on layer surfaces.
+- `hud_view::resolve_repo_background` resolves each bubble's backdrop:
+  - A repo-specific `bg_color` sets the tint; its `bg_opacity` sets the alpha
+    (default fully opaque when unset).
+  - Repos without a tint fall back to the global `hud_bg_color` and
+    `hud_bg_opacity`.
+- Backdrops are always drawn (no global on/off gate); bubbles use an rgba
+  background, a hairline white border (8% alpha), and radius 8 — simulated
+  glassmorphism that avoids unsupported backdrop blur on layer surfaces.
 - `hud_view::should_show_repo` applies the global TTL: a row is hidden once `now_unix - last_active_unix >= hud_repo_ttl_secs`.
 - `last_activity` is stored as unix seconds, seeded from the head commit timestamp on first load, so TTL survives daemon restarts without monotonic-clock underflow.
+
+### 3.7 Version & Release Metadata (`build.rs`, `release-plz.toml`)
+- `Cargo.toml` version is the SemVer source of truth; releases are tagged
+  `v<version>`.
+- `build.rs` embeds `GITHUD_CODE_VERSION` via
+  `git describe --tags --always --dirty`.
+- `release-plz.toml` (`git_only = true`) derives bumps from Conventional
+  Commits and creates the single tag without publishing to crates.io.
+- `resources/com.system76.CosmicAppletGitHud.metainfo.xml` carries the AppStream
+  `<releases>` entry; the About → Version card reads it inside a Flatpak
+  sandbox (branch fallback from `/.flatpak-info`).
 
 ---
 
@@ -128,14 +148,20 @@ src/
 └── ui/
     ├── mod.rs              # Application router, layer-shell lifecycle, update logic
     ├── graph_canvas.rs     # Canvas renderer with smooth bezier curves and badges
-    ├── hud_view.rs         # HUD overlay, TTL filter, backdrop resolver
+    ├── hud_view.rs         # HUD overlay, TTL filter, per-repo backdrop resolver
     └── settings/
-        ├── mod.rs          # SettingsPage router, nav rail, popovers
-        ├── general.rs      # HUD position + repo TTL selector
-        ├── appearance.rs   # Text tint, backdrop presets, opacity, live preview
-        ├── repositories.rs # Watched repo list (color, remove, HUD toggle)
-        ├── picker.rs       # Custom color picker (SV square, hue strip, palette)
-        └── about.rs        # Product identity
+        ├── mod.rs          # Single-page layout, centered card column, modal overlay
+        ├── about.rs        # About card, support links, version card
+        ├── general.rs      # GitHUD Position + repo display lifetime cards
+        ├── repositories.rs # Watched repositories card
+        └── picker.rs       # Custom color picker (SV square, hue strip, palette)
+```
+
+Build/release files:
+```text
+build.rs                    # Embeds GITHUD_CODE_VERSION from git describe
+release-plz.toml            # SemVer tag automation (git-only)
+docs/versioning.md          # Release flow documentation
 ```
 
 ---
@@ -152,7 +178,7 @@ After=graphical-session.target com.system76.CosmicStatusNotifierWatcher.service
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/cosmic-applet-git-hud
+ExecStart=%h/.local/bin/cosmic-applet-git-hud --daemon
 Restart=on-failure
 RestartSec=3
 

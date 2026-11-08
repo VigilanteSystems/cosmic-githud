@@ -33,6 +33,14 @@ GitHUD operates on the foundational principles of **Calm Computing**: providing 
 
 ---
 
+## Screenshots
+
+| Settings | System color picker modal |
+|---|---|
+| <img src="images/screenshots/settings.png" width="380" alt="GitHUD settings window"> | <img src="images/screenshots/color-picker.png" width="380" alt="GitHUD color picker modal"> |
+
+---
+
 ## Architecture Overview
 
 GitHUD runs as a background daemon decoupled from any specific panel wing, exposing standard desktop interfaces:
@@ -81,22 +89,30 @@ GitHUD runs as a background daemon decoupled from any specific panel wing, expos
 ## Key Features
 
 * **Multi-Monitor Systray Presence**:
-  * Identical to native apps like Telegram or Slack: icon appears in the Status Area across all monitors without duplicating processes.
-  * Context menu provides direct access to preferences and application exit.
-* **Configurable Repository Colors & HUD Indicator**:
-  * Assign distinct colors to monitored repositories in settings (Green, Blue, Purple, Orange, Red, Yellow, Cyan, Pink).
-  * The circular status indicator dot on the HUD renders in the repository's assigned color.
-* **Optional Commit Text & Backdrop Styling**:
-  * Toggle in settings to colorize the commit hash, agent badge, and commit message with the repository color.
-  * Translucent glassmorphic backdrop behind HUD commit bubbles: preset tints (Glass Dark, Glass Teal, Glass Slate, Slate, Pitch Black, Midnight, Charcoal), an independent opacity slider, and a custom tint picker. True backdrop blur is unavailable on Wayland layer surfaces, so glass is simulated with a translucent tint plus a hairline border.
-  * Global repository display lifetime: retire a repo line from the HUD after a configurable idle window (Off, 1h, 6h, 12h, 24h, 48h, 7d) so stale repositories quietly leave the desktop.
+  * Icon appears in the Status Area across all monitors without duplicating processes.
+  * Right-click menu: **Open GitHUD** (settings window) and **Quit**.
+* **Single-Page Settings Window**:
+  * One centered, scrollable column of cards (no navigation rail): About, GitHUD Position, Repository Display Lifetime, Watched Repositories, Version.
+* **Configurable Repository Colors, Backdrops & HUD Toggle**:
+  * Per-repo commit/dot color from the built-in 64-swatch picker.
+  * Per-repo backdrop tint and opacity via the same color picker; unset values fall back to the global tint/opacity.
+  * Per-repo HUD checkbox to include or hide a repository row.
+* **Glassmorphic HUD Backdrops**:
+  * Every bubble draws a translucent tint with a hairline border and rounded corners (true backdrop blur is unavailable on Wayland layer surfaces).
+  * Per-repo tint defaults to fully opaque; per-repo opacity overrides the global fallback.
+* **Configurable Display Lifetime**:
+  * Preset buttons (Off, 1h, 6h, 12h, 24h, 48h, 7d) plus custom hours/minutes/seconds fields.
+  * A repository row retires from the HUD once its last-activity age reaches the selected lifetime.
 * **Calm Ambient Activity Bubbler**:
   * On new commit, an activity bubble glides into view showing author/agent badge, commit summary, and recency (`● [Agent] <subject> <time-ago>`).
   * Persists at 100% opacity for 10 seconds, then gracefully decays to a translucent resting pill (0.25 opacity).
   * Subtle breathing pulse indicates uncommitted/dirty changes in monitored repositories.
 * **9 Screen Positioning Anchors**:
   * Selectable positions: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`.
-  * Safe margins (8px) prevent clipping by desktop borders or panel docks.
+  * Applies to the desktop HUD overlay; safe margins (8px) avoid desktop borders.
+* **About, Support & Version**:
+  * About card with project links, support buttons (Buy Me a Coffee, Ko-fi, PayPal) and the author website.
+  * Version card with the app version, the exact code version (`git describe`), and the Flatpak version when running in a sandbox.
 * **Zero Polling & Zero Idle CPU**:
   * Monitors `.git/refs/` and `.git/index` via inotify (`notify` crate).
   * Redraws exclusively upon filesystem git change events.
@@ -127,7 +143,7 @@ To uninstall:
 The installer:
 - Compiles the release binary with multi-window support and StatusNotifierItem integration.
 - Installs executable to `~/.local/bin/cosmic-applet-git-hud`.
-- Installs SVG application and symbolic status icons to `~/.local/share/icons/hicolor/`.
+- Installs the full-color and symbolic PNG icons across `~/.local/share/icons/hicolor/`.
 - Registers the desktop application in `~/.local/share/applications/`.
 - Configures and enables the systemd user service `cosmic-applet-git-hud.service`.
 
@@ -216,29 +232,51 @@ Configuration is persisted in `ron` format under:
             name: "cosmic-applet-git-hud",
             path: "/home/user/Projects/cosmic-applet-git-hud",
             show_on_hud: true,
-            color: Some("#4ade80"),
+            color: Some("#eab308"),
+            bg_color: Some("#be185d"),
+            bg_opacity: Some(0.85),
         ),
     ],
     max_commits_hud: 8,
     position: TopRight,
-    color_commit_text: false,
-    hud_bubble_bg: true,
+    color_commit_text: true,
     hud_bg_color: Some("#14141e"),
-    hud_bg_opacity: Some(0.72),
+    hud_bg_opacity: Some(0.18),
     hud_repo_ttl_secs: Some(86400),
 )
 ```
 
 | Field | Type | Description |
 |---|---|---|
-| `repos` | `Vec<WatchedRepo>` | List of watched Git repository roots with individual HUD toggle and assigned color. |
+| `repos` | `Vec<WatchedRepo>` | Watched repositories. |
+| `repos[].name` / `path` | `String` / `PathBuf` | Display name and repository root. |
+| `repos[].show_on_hud` | `bool` | Include this repository on the desktop HUD. |
+| `repos[].color` | `Option<String>` | Commit/dot tint for this repository (6-digit hex). |
+| `repos[].bg_color` | `Option<String>` | Per-repo backdrop tint; `None` falls back to the global tint. |
+| `repos[].bg_opacity` | `Option<f32>` | Per-repo backdrop alpha in `0.0..=1.0`; `None` falls back to the global alpha. |
 | `max_commits_hud` | `usize` | Maximum commits included in the activity DAG (default: `8`). |
 | `position` | `HudPosition` | Screen anchor: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`. |
-| `color_commit_text` | `bool` | Whether to tint the commit text and badge on the HUD using the repository color (default: `false`). |
-| `hud_bubble_bg` | `bool` | Whether to draw a backdrop background container behind HUD commit bubbles (default: `false`). |
-| `hud_bg_color` | `Option<String>` | Backdrop tint as 6-digit hex (e.g., `"#14141e"`). Legacy 8-digit values still parse; alpha is then taken from `hud_bg_opacity` when set. |
-| `hud_bg_opacity` | `Option<f32>` | Backdrop transparency in `0.0..=1.0`. `None` derives from a legacy 8-digit hex alpha, else defaults to `0.85`. |
-| `hud_repo_ttl_secs` | `Option<u64>` | Global repo-row display lifetime in seconds. `None` = always show. A row hides once its last-activity age reaches this value. |
+| `color_commit_text` | `bool` | Tint the commit text and badge with the repository color (config-only; no UI switch). |
+| `hud_bg_color` | `Option<String>` | Global backdrop tint fallback (6-digit hex). |
+| `hud_bg_opacity` | `Option<f32>` | Global backdrop alpha fallback; legacy 8-digit hex alpha is honored when set. |
+| `hud_repo_ttl_secs` | `Option<u64>` | Repository row lifetime in seconds. `None` = always show; a row hides once its idle age reaches this value. |
+
+> `hud_bubble_bg` and `git_client_cmd` exist only for backward compatibility with
+> older config files; they are ignored by the current UI.
+
+---
+
+## Versioning
+
+GitHUD follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
+tags releases as `vMAJOR.MINOR.PATCH`. The full release flow (Conventional
+Commits → release-plz → tag → Flatpak metainfo) is documented in
+[docs/versioning.md](docs/versioning.md).
+
+The About → Version card shows:
+- **Version** — package version from `Cargo.toml`.
+- **Code version** — exact `git describe --tags --always --dirty` embedded by `build.rs`.
+- **Flatpak version** — AppStream release version when running inside a sandbox.
 
 ---
 
@@ -267,6 +305,14 @@ If the daemon was terminated abruptly and reports address in use:
 ```bash
 rm -f $XDG_RUNTIME_DIR/cosmic-applet-git-hud*.sock
 cosmic-applet-git-hud
+```
+
+### Systemd Service Exits Immediately
+The unit runs `--daemon`, which deliberately exits when another GitHUD instance
+already owns the IPC socket. Stop any manual instance first:
+```bash
+cosmic-applet-git-hud --quit
+systemctl --user restart cosmic-applet-git-hud
 ```
 
 ### GPU VRAM Starvation
