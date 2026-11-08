@@ -122,16 +122,15 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(8);
 
+    // Presets and custom H/M/S fields are one control element.
+    let ttl_control = column![ttl_row, custom_row].spacing(8);
+
     content = content.push(
         settings::section()
             .title("Repository Display Lifetime")
             .add(settings::flex_item(
                 "Hide repository lines after inactivity (global):",
-                ttl_row,
-            ))
-            .add(settings::flex_item(
-                "Custom time (hours, minutes, seconds):",
-                custom_row,
+                ttl_control,
             )),
     );
 
