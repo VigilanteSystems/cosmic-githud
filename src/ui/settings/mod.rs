@@ -93,6 +93,22 @@ fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
     }
 }
 
+/// A centered settings block: label stacked above its control, both centered
+/// horizontally within the card.
+pub fn centered_block<'a>(
+    label: impl Into<Element<'a, Message>>,
+    control: impl Into<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    container(
+        column![label.into(), control.into()]
+            .spacing(8)
+            .align_x(cosmic::iced::Alignment::Center),
+    )
+    .width(Length::Fill)
+    .align_x(cosmic::iced::Alignment::Center)
+    .into()
+}
+
 /// The right-hand pane: selected page in one scroll.
 fn page_pane(app: &GitHudApp) -> Element<'_, Message> {
     let pane = column![]

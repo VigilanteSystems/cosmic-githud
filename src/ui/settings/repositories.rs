@@ -2,10 +2,11 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{button, checkbox, column, container, row, settings};
+use cosmic::widget::{button, checkbox, column, row, settings, text};
 use cosmic::Element;
 
 use crate::model::parse_hex_color;
+use crate::ui::settings::centered_block;
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
 /// Render the Repositories settings page.
@@ -15,14 +16,14 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let mut repo_section = settings::section().title("Watched Repositories");
 
     if app.config.repos.is_empty() {
-        repo_section = repo_section.add(settings::item(
-            "No repositories monitored yet.",
+        repo_section = repo_section.add(centered_block(
+            text("No repositories monitored yet.").size(12),
             button::suggested("+ Add Repository Folder").on_press(Message::PickFolder),
         ));
     } else {
         // Add-folder row sits at the top of the page.
-        repo_section = repo_section.add(settings::item(
-            "Add another folder to watch:",
+        repo_section = repo_section.add(centered_block(
+            text("Add another folder to watch:").size(12),
             button::suggested("+ Add Repository Folder").on_press(Message::PickFolder),
         ));
 
@@ -35,12 +36,12 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
 
             let is_picker_open = app.active_color_target == Some(ColorTarget::Repo(idx));
             let color_btn = if is_picker_open {
-                button::custom(cosmic::widget::text("●").size(16).class(repo_color))
+                button::custom(text("●").size(16).class(repo_color))
                     .class(cosmic::theme::Button::Suggested)
                     .padding([0, 6])
                     .on_press(Message::CloseColorPicker)
             } else {
-                button::custom(cosmic::widget::text("●").size(16).class(repo_color))
+                button::custom(text("●").size(16).class(repo_color))
                     .class(cosmic::theme::Button::Standard)
                     .padding([0, 6])
                     .on_press(Message::OpenColorPicker(ColorTarget::Repo(idx)))
@@ -56,12 +57,12 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
                 .unwrap_or_else(|| cosmic::iced::Color::from_rgb8(0x14, 0x14, 0x1e));
             let bg_is_open = app.active_color_target == Some(ColorTarget::RepoBg(idx));
             let bg_btn = if bg_is_open {
-                button::custom(cosmic::widget::text("▣").size(16).class(bg_color))
+                button::custom(text("▣").size(16).class(bg_color))
                     .class(cosmic::theme::Button::Suggested)
                     .padding([0, 6])
                     .on_press(Message::CloseColorPicker)
             } else {
-                button::custom(cosmic::widget::text("▣").size(16).class(bg_color))
+                button::custom(text("▣").size(16).class(bg_color))
                     .class(cosmic::theme::Button::Standard)
                     .padding([0, 6])
                     .on_press(Message::OpenColorPicker(ColorTarget::RepoBg(idx)))
@@ -82,9 +83,15 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
                 .spacing(8)
                 .align_y(cosmic::iced::Alignment::Center);
 
-            let item_row = settings::item::builder(&repo.name)
-                .description(repo.path.to_string_lossy().to_string())
-                .control(container(controls));
+            let item_row = centered_block(
+                text(&repo.name).size(14),
+                column![
+                    text(repo.path.to_string_lossy().to_string()).size(11),
+                    controls,
+                ]
+                .spacing(6)
+                .align_x(cosmic::iced::Alignment::Center),
+            );
 
             repo_section = repo_section.add(item_row);
         }

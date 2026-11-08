@@ -64,8 +64,8 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     .spacing(6);
 
     content = content.push(settings::section().title("HUD Screen Position").add(
-        settings::flex_item(
-            "Select screen anchor for transparent desktop HUD:",
+        crate::ui::settings::centered_block(
+            text("Select screen anchor for transparent desktop HUD:").size(12),
             container(pos_grid).padding(4),
         ),
     ));
@@ -128,8 +128,8 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     content = content.push(
         settings::section()
             .title("Repository Display Lifetime")
-            .add(settings::flex_item(
-                "Hide repository lines after inactivity:",
+            .add(crate::ui::settings::centered_block(
+                text("Hide repository lines after inactivity:").size(12),
                 ttl_control,
             )),
     );
