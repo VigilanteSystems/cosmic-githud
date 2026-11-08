@@ -129,7 +129,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         settings::section()
             .title("Repository Display Lifetime")
             .add(settings::flex_item(
-                "Hide repository lines after inactivity (global):",
+                "Hide repository lines after inactivity:",
                 ttl_control,
             )),
     );
