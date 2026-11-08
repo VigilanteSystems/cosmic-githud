@@ -1,13 +1,12 @@
-//! Settings window in the native COSMIC Settings style.
+//! Single-page settings window.
 //!
-//! Left nav rail (icon + text categories, shrink-to-fit width); right
-//! scrollable pane with grouped `settings::section` rows. The system color
-//! picker opens in a popover anchored to its trigger row.
+//! No navigation rail: one scrollable column of cards. The color picker opens
+//! as a centered modal overlay.
 
 #![forbid(unsafe_code)]
 
 use cosmic::iced::Length;
-use cosmic::widget::{button, column, container, nav_bar, row, scrollable};
+use cosmic::widget::{container, row, scrollable};
 use cosmic::Element;
 
 use crate::ui::{GitHudApp, Message};
@@ -17,116 +16,34 @@ pub mod general;
 pub mod picker;
 pub mod repositories;
 
-/// Settings categories.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SettingsPage {
-    #[default]
-    Repositories,
-    About,
-}
-
-impl SettingsPage {
-    pub const ALL: [SettingsPage; 2] = [SettingsPage::Repositories, SettingsPage::About];
-
-    #[must_use]
-    pub const fn title(self) -> &'static str {
-        match self {
-            SettingsPage::Repositories => "Repositories",
-            SettingsPage::About => "About",
-        }
-    }
-
-    /// Symbolic icon name shown in the navigation rail.
-    #[must_use]
-    pub const fn icon_name(self) -> &'static str {
-        match self {
-            SettingsPage::Repositories => "folder-symbolic",
-            SettingsPage::About => "help-about-symbolic",
-        }
-    }
-}
-
-/// Left navigation rail. Same native styling as `nav_bar`, but shrink-to-fit
-/// so it hugs the longest category label instead of stretching with the window.
-/// The Stop GitHUD action sits at the bottom of this rail.
-fn nav_rail(app: &GitHudApp) -> Element<'_, Message> {
-    let sp = cosmic::theme::spacing();
-    let nav = cosmic::widget::segmented_button::vertical(&app.nav_model)
-        .on_activate(Message::NavSelected)
-        .button_height(32)
-        .button_padding([sp.space_s, sp.space_xxs, sp.space_s, sp.space_xxs])
-        .button_spacing(sp.space_xxs)
-        .spacing(sp.space_xxs)
-        .style(cosmic::theme::SegmentedButton::NavBar)
-        .width(Length::Shrink);
-
-    let rail = column![
-        nav,
-        cosmic::iced::widget::space::vertical(),
-        button::destructive("Stop GitHUD").on_press(Message::QuitApp),
-    ]
-    .spacing(sp.space_xxs)
-    .align_x(cosmic::iced::Alignment::Center)
-    .width(Length::Shrink)
-    .height(Length::Fill);
-
-    container(rail)
-        .padding(sp.space_xxs)
-        .width(Length::Shrink)
-        .height(Length::Fill)
-        .class(cosmic::theme::Container::custom(nav_bar::nav_bar_style))
-        .into()
-}
-
-/// Content for the currently selected category.
-fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
-    match page {
-        SettingsPage::Repositories => repositories::page(app),
-        SettingsPage::About => about::page(app),
-    }
-}
-
-/// A centered settings block: label stacked above its control, both centered
-/// horizontally within the card.
-pub fn centered_block<'a>(
-    label: impl Into<Element<'a, Message>>,
-    control: impl Into<Element<'a, Message>>,
-) -> Element<'a, Message> {
-    container(
-        column![label.into(), control.into()]
-            .spacing(cosmic::theme::spacing().space_xs)
-            .align_x(cosmic::iced::Alignment::Center),
-    )
-    .width(Length::Fill)
-    .align_x(cosmic::iced::Alignment::Center)
-    .into()
-}
-
-/// The right-hand pane: selected page in one scroll.
-fn page_pane(app: &GitHudApp) -> Element<'_, Message> {
-    let pane = column![]
-        .spacing(16)
-        .push(page_content(app, app.selected_page));
-
-    container(pane)
-        .width(Length::Fill)
-        .padding([16, 20, 20, 20])
-        .into()
-}
-
-/// Build the full settings body: nav rail + scrollable content pane.
-pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
-    let scroll = scrollable(page_pane(app))
-        .width(Length::Fill)
-        .height(Length::Fill);
-
-    row![nav_rail(app), scroll].into()
-}
-
-/// Render desktop application window content when launched standalone.
+/// The settings content: about card, HUD cards, repositories, version card.
 ///
-/// The color picker, when open, is stacked as a centered modal over the
-/// settings body.
+/// Cards occupy half of the window width and are centered, leaving empty space
+/// on both sides.
+fn settings_pane(app: &GitHudApp) -> Element<'_, Message> {
+    let content = container(repositories::page(app)).width(Length::FillPortion(2));
+    let spacer = || cosmic::iced::widget::space::horizontal().width(Length::FillPortion(1));
+
+    let centered = row![spacer(), content, spacer()];
+
+    container(centered)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .padding([16, 0, 20, 0])
+        .into()
+}
+
+/// Build the full settings body.
+pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
+    scrollable(settings_pane(app))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
+}
+
+/// Render desktop application window content.
+///
+/// The color picker, when open, is stacked as a centered modal over the body.
 pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
     let base = container(build_settings_content(app))
         .width(Length::Fill)
@@ -151,6 +68,6 @@ pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
 
 /// Render applet popup when triggered from panel tray (content pane only).
 pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
-    let scroll = scrollable(page_pane(app)).height(Length::Shrink);
+    let scroll = scrollable(settings_pane(app)).height(Length::Shrink);
     Element::from(app.core.applet.popup_container(scroll)).map(cosmic::Action::App)
 }

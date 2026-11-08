@@ -17,7 +17,6 @@ use cosmic::iced::runtime::platform_specific::wayland::layer_surface::{
 use cosmic::iced::runtime::platform_specific::wayland::CornerRadius;
 use cosmic::iced::window::Id;
 use cosmic::surface::action::{app_layer_shell, destroy_layer_shell, LiveSettings};
-use cosmic::widget::nav_bar;
 use cosmic::Element;
 
 use crate::config::{load_config, save_config, APP_ID};
@@ -81,8 +80,6 @@ pub struct GitHudApp {
     pub repos_data: HashMap<PathBuf, DagLayout>,
     pub last_activity: HashMap<PathBuf, i64>,
     pub active_repo_idx: usize,
-    pub nav_model: nav_bar::Model,
-    pub selected_page: settings::SettingsPage,
     pub picker_hue: f32,
     pub picker_sat: f32,
     pub picker_val: f32,
@@ -121,7 +118,6 @@ pub enum Message {
     SelectPickerSwatch(String),
     ApplyPicker,
     OpenUrl(String),
-    NavSelected(nav_bar::Id),
     Ipc(IpcCommand),
     Tick,
     QuitApp,
@@ -324,24 +320,6 @@ impl cosmic::Application for GitHudApp {
 
         let (update_tx, update_rx) = tokio::sync::mpsc::channel::<RepoUpdate>(32);
 
-        let mut nav_model = nav_bar::Model::default();
-        for (idx, page) in settings::SettingsPage::ALL.iter().enumerate() {
-            if idx == 0 {
-                nav_model
-                    .insert()
-                    .text(page.title())
-                    .icon(cosmic::widget::icon::from_name(page.icon_name()))
-                    .data::<settings::SettingsPage>(*page)
-                    .activate();
-            } else {
-                nav_model
-                    .insert()
-                    .text(page.title())
-                    .icon(cosmic::widget::icon::from_name(page.icon_name()))
-                    .data::<settings::SettingsPage>(*page);
-            }
-        }
-
         let mut app = GitHudApp {
             core,
             popup_id: None,
@@ -351,8 +329,6 @@ impl cosmic::Application for GitHudApp {
             repos_data: HashMap::new(),
             last_activity: HashMap::new(),
             active_repo_idx: 0,
-            nav_model,
-            selected_page: settings::SettingsPage::default(),
             picker_hue: 0.0,
             picker_sat: 1.0,
             picker_val: 1.0,
@@ -676,12 +652,6 @@ impl cosmic::Application for GitHudApp {
             }
             Message::CloseColorPicker => {
                 self.active_color_target = None;
-            }
-            Message::NavSelected(id) => {
-                self.nav_model.activate(id);
-                if let Some(page) = self.nav_model.data::<settings::SettingsPage>(id) {
-                    self.selected_page = *page;
-                }
             }
             Message::AddRepo(path) => {
                 if !self.config.repos.iter().any(|r| r.path == path) {

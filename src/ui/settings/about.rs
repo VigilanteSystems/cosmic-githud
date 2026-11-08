@@ -106,8 +106,8 @@ fn detect_flatpak_version() -> Option<String> {
     Some("unknown".to_string())
 }
 
-/// Version card shown below the main About card.
-fn version_card() -> Element<'static, Message> {
+/// Version card shown at the bottom of the settings page.
+pub fn version_card() -> Element<'static, Message> {
     let mut section = settings::section()
         .title("Version")
         .add(settings::item("Version:", text(APP_VERSION)))
@@ -120,8 +120,8 @@ fn version_card() -> Element<'static, Message> {
     section.into()
 }
 
-/// Render the About settings page.
-pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
+/// About card (top of the settings page).
+pub fn about_card(_app: &GitHudApp) -> Element<'_, Message> {
     let headline =
         cosmic::widget::text::heading("Calm peripheral Git activity monitor for COSMIC Desktop.")
             .width(cosmic::iced::Length::Fill)
@@ -156,7 +156,7 @@ pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
     .align_x(cosmic::iced::Alignment::Center);
 
     let about = settings::section().add(content);
-    column![about, version_card()].spacing(16).into()
+    about.into()
 }
 
 #[cfg(test)]

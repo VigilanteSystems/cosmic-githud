@@ -6,14 +6,15 @@ use cosmic::widget::{button, checkbox, column, container, row, settings};
 use cosmic::Element;
 
 use crate::model::parse_hex_color;
-use crate::ui::settings::general;
+use crate::ui::settings::{about, general};
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
-/// Render the Repositories settings page.
+/// Render the single settings page.
 pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let mut content = column![].spacing(16);
 
-    // Screen position and display lifetime cards sit above the repo list.
+    // About card first, then HUD position and display lifetime.
+    content = content.push(about::about_card(app));
     content = content.push(general::page(app));
 
     let mut repo_section = settings::section().title("Watched Repositories");
@@ -94,6 +95,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         }
     }
     content = content.push(repo_section);
+    content = content.push(about::version_card());
 
     content.into()
 }
