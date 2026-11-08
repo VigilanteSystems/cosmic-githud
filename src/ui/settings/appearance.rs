@@ -8,7 +8,7 @@ use cosmic::Element;
 
 use crate::model::{parse_hex_color, HUD_BG_PRESETS};
 use crate::ui::hud_view::resolve_hud_background;
-use crate::ui::settings::color_panel;
+use crate::ui::settings::color_popover;
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
 /// Render the Appearance settings page.
@@ -36,12 +36,6 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         content = content.push(background_section(app));
     }
 
-    if app.active_color_target == Some(ColorTarget::HudBg) {
-        if let Some(panel) = color_panel(app) {
-            content = content.push(panel);
-        }
-    }
-
     content.into()
 }
 
@@ -64,12 +58,12 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
                 preset.name.to_string()
             };
             let chip_content =
-                row![text("●").size(12).class(swatch_color), text(label).size(12),].spacing(4);
+                row![text("●").size(11).class(swatch_color), text(label).size(11)].spacing(4);
 
             let chip = if is_selected {
                 button::custom(chip_content)
                     .class(cosmic::theme::Button::Suggested)
-                    .padding([2, 8])
+                    .padding([1, 6])
                     .on_press(Message::SelectHudBgPreset(
                         preset.rgb.to_string(),
                         preset.default_opacity,
@@ -77,7 +71,7 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
             } else {
                 button::custom(chip_content)
                     .class(cosmic::theme::Button::Standard)
-                    .padding([2, 8])
+                    .padding([1, 6])
                     .on_press(Message::SelectHudBgPreset(
                         preset.rgb.to_string(),
                         preset.default_opacity,
@@ -110,12 +104,15 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
     let bg_color_btn = if is_picker_open {
         button::custom(bg_btn_content)
             .class(cosmic::theme::Button::Suggested)
+            .padding([2, 8])
             .on_press(Message::CloseColorPicker)
     } else {
         button::custom(bg_btn_content)
             .class(cosmic::theme::Button::Standard)
+            .padding([2, 8])
             .on_press(Message::OpenColorPicker(ColorTarget::HudBg))
     };
+    let bg_control = color_popover(app, ColorTarget::HudBg, bg_color_btn.into());
 
     // Live preview of the resolved backdrop.
     let (rgb, alpha) = resolve_hud_background(&app.config);
@@ -158,7 +155,7 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
         ))
         .add(settings::item(
             "Custom backdrop tint:",
-            container(bg_color_btn).padding(4),
+            container(bg_control).padding(4),
         ))
         .add(settings::item(
             "Live preview:",

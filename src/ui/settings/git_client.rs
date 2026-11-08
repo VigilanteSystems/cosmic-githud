@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{button, container, row, settings, text_input};
+use cosmic::widget::{button, container, row, settings, text, text_input};
 use cosmic::Element;
 
 use crate::ui::{GitHudApp, Message};
@@ -20,20 +20,24 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             current_client_cmd == candidate.command || current_client_cmd == candidate.id
         };
 
-        let chip = if candidate.is_available {
+        let chip: Element<'_, Message> = if candidate.is_available {
             let label = if is_active {
                 format!("● {}", candidate.name)
             } else {
                 candidate.name.to_string()
             };
-            if is_active {
-                button::suggested(label)
+            let btn = if is_active {
+                button::custom(text(label).size(11)).class(cosmic::theme::Button::Suggested)
             } else {
-                button::standard(label)
+                button::custom(text(label).size(11))
+                    .class(cosmic::theme::Button::Standard)
                     .on_press(Message::SetGitClientCandidate(candidate.command.clone()))
-            }
+            };
+            btn.padding([2, 6]).into()
         } else {
             button::text(format!("{} (missing)", candidate.name))
+                .padding([2, 6])
+                .into()
         };
         client_chips = client_chips.push(chip);
     }

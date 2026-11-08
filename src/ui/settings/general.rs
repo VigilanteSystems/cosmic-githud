@@ -26,17 +26,18 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let current_pos = app.config.position;
     let make_pos_btn = |pos: HudPosition, label: &'static str| {
         let is_selected = current_pos == pos;
-        let btn_label = if is_selected {
+        let label = if is_selected {
             format!("● {label}")
         } else {
             label.to_string()
         };
 
-        if is_selected {
-            button::suggested(btn_label).on_press(Message::SetHudPosition(pos))
+        let btn = if is_selected {
+            button::custom(text(label).size(11)).class(cosmic::theme::Button::Suggested)
         } else {
-            button::standard(btn_label).on_press(Message::SetHudPosition(pos))
-        }
+            button::custom(text(label).size(11)).class(cosmic::theme::Button::Standard)
+        };
+        btn.padding([2, 6]).on_press(Message::SetHudPosition(pos))
     };
 
     let pos_grid = column![
@@ -79,11 +80,11 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             label.to_string()
         };
         let btn = if is_active {
-            button::suggested(btn_label)
+            button::custom(text(btn_label).size(11)).class(cosmic::theme::Button::Suggested)
         } else {
-            button::standard(btn_label).on_press(Message::SetRepoTtl(value))
+            button::custom(text(btn_label).size(11)).class(cosmic::theme::Button::Standard)
         };
-        ttl_row = ttl_row.push(btn);
+        ttl_row = ttl_row.push(btn.padding([2, 6]).on_press(Message::SetRepoTtl(value)));
     }
 
     let ttl_caption = match current_ttl {

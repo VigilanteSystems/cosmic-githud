@@ -569,6 +569,15 @@ impl cosmic::Application for GitHudApp {
                 let _ = save_config(&self.config);
             }
             Message::OpenColorPicker(target) => {
+                // Clicking the trigger while the picker is open closes it.
+                if self.active_color_target == Some(target) {
+                    let task = self
+                        .color_picker
+                        .update(color_picker::ColorPickerUpdate::Cancel);
+                    self.active_color_target = None;
+                    return task;
+                }
+
                 let current_hex = match target {
                     ColorTarget::Repo(idx) => self
                         .config

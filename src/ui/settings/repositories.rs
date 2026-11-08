@@ -7,7 +7,7 @@ use cosmic::Element;
 
 use crate::model::parse_hex_color;
 use crate::ui::graph_canvas::view_graph;
-use crate::ui::settings::color_panel;
+use crate::ui::settings::color_popover;
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
 /// Render the Repositories settings page.
@@ -27,9 +27,9 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             let has_uncommitted = repo_layout.is_some_and(|l| l.has_uncommitted_changes);
 
             let status_badge = if has_uncommitted {
-                text("● dirty").size(12)
+                text("● dirty").size(11)
             } else {
-                text("○ clean").size(12)
+                text("○ clean").size(11)
             };
 
             let repo_color = repo
@@ -39,34 +39,34 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
                 .unwrap_or(cosmic::iced::Color::from_rgb(0.4, 0.75, 1.0));
 
             let is_picker_open = app.active_color_target == Some(ColorTarget::Repo(idx));
-            let color_btn_content = row![
-                text("●").size(14).class(repo_color),
-                text(" Color").size(12)
-            ]
-            .spacing(4);
-
             let color_btn = if is_picker_open {
-                button::custom(color_btn_content)
+                button::custom(text("●").size(16).class(repo_color))
                     .class(cosmic::theme::Button::Suggested)
+                    .padding([0, 6])
                     .on_press(Message::CloseColorPicker)
             } else {
-                button::custom(color_btn_content)
+                button::custom(text("●").size(16).class(repo_color))
                     .class(cosmic::theme::Button::Standard)
+                    .padding([0, 6])
                     .on_press(Message::OpenColorPicker(ColorTarget::Repo(idx)))
             };
+            let color_control = color_popover(app, ColorTarget::Repo(idx), color_btn.into());
 
             let hud_toggle = toggler(repo.show_on_hud)
                 .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
 
-            let open_btn =
-                button::standard("Open").on_press(Message::LaunchExternalClient(repo.path.clone()));
+            let open_btn = button::custom(cosmic::widget::icon::from_name("folder-open-symbolic"))
+                .padding([2, 6])
+                .on_press(Message::LaunchExternalClient(repo.path.clone()));
 
-            let remove_btn = button::destructive("✕").on_press(Message::RemoveRepo(idx));
+            let remove_btn =
+                button::custom(cosmic::widget::icon::from_name("edit-delete-symbolic"))
+                    .padding([2, 6])
+                    .on_press(Message::RemoveRepo(idx));
 
             let controls = row![
-                color_btn,
+                color_control,
                 status_badge,
-                text("HUD:").size(12),
                 hud_toggle,
                 open_btn,
                 remove_btn,
@@ -87,12 +87,6 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         ));
     }
     content = content.push(repo_section);
-
-    if matches!(app.active_color_target, Some(ColorTarget::Repo(_))) {
-        if let Some(panel) = color_panel(app) {
-            content = content.push(panel);
-        }
-    }
 
     if let Some(active_repo) = app.config.repos.get(app.active_repo_idx) {
         let mut graph_section =

@@ -1,15 +1,16 @@
 //! Settings window in the native COSMIC Settings style.
 //!
-//! Left `nav_bar` rail with icon + text categories; right scrollable pane
-//! with grouped `settings::section` rows for the selected category.
+//! Left nav rail (icon + text categories, shrink-to-fit width); right
+//! scrollable pane with grouped `settings::section` rows. The system color
+//! picker opens in a popover anchored to its trigger row.
 
 #![forbid(unsafe_code)]
 
 use cosmic::iced::Length;
-use cosmic::widget::{button, column, container, nav_bar, row, scrollable, text};
+use cosmic::widget::{button, column, container, nav_bar, popover, row, scrollable, text};
 use cosmic::Element;
 
-use crate::ui::{GitHudApp, Message};
+use crate::ui::{ColorTarget, GitHudApp, Message};
 
 pub mod about;
 pub mod appearance;
@@ -59,6 +60,27 @@ impl SettingsPage {
             SettingsPage::About => "help-about-symbolic",
         }
     }
+}
+
+/// Left navigation rail. Same native styling as `nav_bar`, but shrink-to-fit
+/// so it hugs the longest category label instead of stretching with the window.
+fn nav_rail(app: &GitHudApp) -> Element<'_, Message> {
+    let sp = cosmic::theme::spacing();
+    let nav = cosmic::widget::segmented_button::vertical(&app.nav_model)
+        .on_activate(Message::NavSelected)
+        .button_height(32)
+        .button_padding([sp.space_s, sp.space_xxs, sp.space_s, sp.space_xxs])
+        .button_spacing(sp.space_xxs)
+        .spacing(sp.space_xxs)
+        .style(cosmic::theme::SegmentedButton::NavBar)
+        .width(Length::Shrink);
+
+    container(nav)
+        .padding(sp.space_xxs)
+        .width(Length::Shrink)
+        .height(Length::Fill)
+        .class(cosmic::theme::Container::custom(nav_bar::nav_bar_style))
+        .into()
 }
 
 /// Global error banner rendered above the page content.
@@ -133,14 +155,32 @@ pub fn color_panel(app: &GitHudApp) -> Option<Element<'_, Message>> {
     )
 }
 
+/// Wrap a color trigger button in a popover that shows the system color picker
+/// anchored below the trigger, like native COSMIC settings rows.
+pub fn color_popover<'a>(
+    app: &'a GitHudApp,
+    target: ColorTarget,
+    trigger: Element<'a, Message>,
+) -> Element<'a, Message> {
+    let pop = popover::popover(trigger)
+        .position(popover::Position::Bottom)
+        .on_close(Message::CloseColorPicker);
+
+    if app.active_color_target == Some(target) {
+        if let Some(panel) = color_panel(app) {
+            return pop.popup(panel).into();
+        }
+    }
+    pop.into()
+}
+
 /// Build the full settings body: nav rail + scrollable content pane.
 pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
-    let nav = nav_bar::nav_bar(&app.nav_model, Message::NavSelected);
     let scroll = scrollable(page_pane(app))
         .width(Length::Fill)
         .height(Length::Fill);
 
-    row![nav, scroll].into()
+    row![nav_rail(app), scroll].into()
 }
 
 /// Render desktop application window content when launched standalone.
