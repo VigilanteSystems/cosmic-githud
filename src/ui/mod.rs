@@ -64,7 +64,7 @@ pub struct GitHudApp {
     pub repos_data: HashMap<PathBuf, DagLayout>,
     pub last_activity: HashMap<PathBuf, i64>,
     pub active_repo_idx: usize,
-    pub settings_page: settings::SettingsPage,
+    pub expanded_sections: [bool; 5],
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
     pub client_error: Option<String>,
@@ -105,7 +105,7 @@ pub enum Message {
     SetGitClientCandidate(String),
     ClearClientError,
     LaunchExternalClient(PathBuf),
-    SelectSettingsPage(settings::SettingsPage),
+    ToggleSettingsSection(usize),
     Ipc(IpcCommand),
     Tick,
     QuitApp,
@@ -310,7 +310,7 @@ impl cosmic::Application for GitHudApp {
             repos_data: HashMap::new(),
             last_activity: HashMap::new(),
             active_repo_idx: 0,
-            settings_page: settings::SettingsPage::General,
+            expanded_sections: [true; 5],
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
             client_error: None,
@@ -647,8 +647,10 @@ impl cosmic::Application for GitHudApp {
             Message::ClearClientError => {
                 self.client_error = None;
             }
-            Message::SelectSettingsPage(page) => {
-                self.settings_page = page;
+            Message::ToggleSettingsSection(idx) => {
+                if let Some(slot) = self.expanded_sections.get_mut(idx) {
+                    *slot = !*slot;
+                }
             }
             Message::AddRepo(path) => {
                 if !self.config.repos.iter().any(|r| r.path == path) {

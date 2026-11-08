@@ -1,4 +1,8 @@
-//! Modular settings pages with sidebar (window) / stacked (popup) navigation.
+//! Settings as a single scrollable text tree.
+//!
+//! All sections are rendered in one scrollable column (the pre-redesign
+//! behavior). A plain-text tree header (▾/▸) lets users collapse sections,
+//! without big COSMIC buttons or nested scroll frames.
 
 #![forbid(unsafe_code)]
 
@@ -15,7 +19,7 @@ pub mod general;
 pub mod git_client;
 pub mod repositories;
 
-/// The top-level settings navigation pages.
+/// The top-level settings tree nodes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SettingsPage {
     #[default]
@@ -27,7 +31,7 @@ pub enum SettingsPage {
 }
 
 impl SettingsPage {
-    /// Stable navigation order.
+    /// Stable tree order.
     pub const ALL: [SettingsPage; 5] = [
         SettingsPage::General,
         SettingsPage::Appearance,
@@ -36,7 +40,7 @@ impl SettingsPage {
         SettingsPage::About,
     ];
 
-    /// Human-readable page title.
+    /// Human-readable node title.
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
@@ -47,22 +51,21 @@ impl SettingsPage {
             SettingsPage::About => "About",
         }
     }
-}
 
-/// A single navigation entry, highlighted when active.
-fn nav_button(page: SettingsPage, active: SettingsPage) -> Element<'static, Message> {
-    if page == active {
-        button::suggested(page.title())
-            .on_press(Message::SelectSettingsPage(page))
-            .into()
-    } else {
-        button::standard(page.title())
-            .on_press(Message::SelectSettingsPage(page))
-            .into()
+    /// Index into [`GitHudApp::expanded_sections`].
+    #[must_use]
+    pub const fn index(self) -> usize {
+        match self {
+            SettingsPage::General => 0,
+            SettingsPage::Appearance => 1,
+            SettingsPage::Repositories => 2,
+            SettingsPage::GitClient => 3,
+            SettingsPage::About => 4,
+        }
     }
 }
 
-/// Global error banner rendered above the page content.
+/// Global error banner rendered above the tree.
 fn error_banner(err_msg: &str) -> Element<'_, Message> {
     container(
         column![
@@ -91,7 +94,7 @@ fn footer() -> Element<'static, Message> {
     .into()
 }
 
-/// Render the content for a single page.
+/// Render the content for a single tree node.
 fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
     match page {
         SettingsPage::General => general::page(app),
@@ -102,45 +105,36 @@ fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
     }
 }
 
-/// Build the full settings interface content.
+/// Build the full settings tree.
 ///
-/// Window mode renders a left navigation rail with a scrollable page area.
-/// Popup mode stacks all pages into a single scrollable column.
-pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, Message> {
-    let mut content = column![].spacing(16);
+/// Every node is expanded by default, restoring the old "all settings visible"
+/// behavior. Clicking a text header collapses or expands its subtree.
+pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
+    let mut content = column![].spacing(12);
 
     if let Some(err_msg) = &app.client_error {
         content = content.push(error_banner(err_msg));
     }
 
-    if is_window {
-        let sidebar = column![
-            nav_button(SettingsPage::General, app.settings_page),
-            nav_button(SettingsPage::Appearance, app.settings_page),
-            nav_button(SettingsPage::Repositories, app.settings_page),
-            nav_button(SettingsPage::GitClient, app.settings_page),
-            nav_button(SettingsPage::About, app.settings_page),
-        ]
-        .spacing(4)
-        .width(Length::Fixed(150.0));
+    content = content.push(
+        text("GitHUD Settings")
+            .size(16)
+            .font(cosmic::font::semibold()),
+    );
 
-        let scroll = scrollable(page_content(app, app.settings_page))
-            .width(Length::Fill)
-            .height(Length::Fill);
+    for page in SettingsPage::ALL {
+        let idx = page.index();
+        let expanded = app.expanded_sections.get(idx).copied().unwrap_or(true);
+        let arrow = if expanded { "▾" } else { "▸" };
 
-        let body = row![sidebar, scroll].spacing(16).height(Length::Fill);
-        content = content.push(body);
-    } else {
-        let all_pages = column![
-            general::page(app),
-            appearance::page(app),
-            repositories::page(app),
-            git_client::page(app),
-            about::page(app),
-        ]
-        .spacing(16);
+        content = content.push(
+            button::text(format!("{arrow} {}", page.title()))
+                .on_press(Message::ToggleSettingsSection(idx)),
+        );
 
-        content = content.push(scrollable(all_pages));
+        if expanded {
+            content = content.push(container(page_content(app, page)).padding([0, 0, 0, 16]));
+        }
     }
 
     content = content.push(footer());
@@ -149,16 +143,17 @@ pub fn build_settings_content(app: &GitHudApp, is_window: bool) -> Element<'_, M
 
 /// Render desktop application window content when launched standalone.
 pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
-    container(build_settings_content(app, true))
-        .padding(16)
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+    scrollable(
+        container(build_settings_content(app))
+            .padding(20)
+            .width(Length::Fill),
+    )
+    .into()
 }
 
 /// Render applet popup when triggered from panel tray.
 pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
-    let content = build_settings_content(app, false);
+    let content = build_settings_content(app);
     let scroll = scrollable(content).height(Length::Shrink);
     Element::from(app.core.applet.popup_container(scroll)).map(cosmic::Action::App)
 }
