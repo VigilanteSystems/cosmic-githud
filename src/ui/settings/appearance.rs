@@ -51,17 +51,10 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
         for preset in chunk {
             let is_selected = current_bg.eq_ignore_ascii_case(preset.rgb)
                 && (current_opacity - preset.default_opacity).abs() < 0.01;
-            let swatch_color = parse_hex_color(preset.rgb).unwrap_or(cosmic::iced::Color::WHITE);
-            let label = if is_selected {
-                format!("● {}", preset.name)
-            } else {
-                preset.name.to_string()
-            };
-            let chip_content =
-                row![text("●").size(11).class(swatch_color), text(label).size(11)].spacing(4);
+            let label = preset.name.to_string();
 
             let chip = if is_selected {
-                button::custom(chip_content)
+                button::custom(text(label).size(11))
                     .class(cosmic::theme::Button::Suggested)
                     .padding([1, 6])
                     .on_press(Message::SelectHudBgPreset(
@@ -69,7 +62,7 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
                         preset.default_opacity,
                     ))
             } else {
-                button::custom(chip_content)
+                button::custom(text(label).size(11))
                     .class(cosmic::theme::Button::Standard)
                     .padding([1, 6])
                     .on_press(Message::SelectHudBgPreset(
@@ -145,10 +138,7 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
 
     settings::section()
         .title("Backdrop & Transparency")
-        .add(settings::item(
-            "Preset (glassmorphism and solid tints):",
-            container(preset_col).padding(4),
-        ))
+        .add(settings::item("Presets:", container(preset_col).padding(4)))
         .add(settings::item(
             "Transparency:",
             container(opacity_block).padding(4),
