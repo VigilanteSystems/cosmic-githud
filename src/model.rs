@@ -7,6 +7,15 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+/// Current wall-clock time as unix seconds.
+#[must_use]
+pub fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommitId(pub String);
 
@@ -24,7 +33,7 @@ pub enum HudPosition {
     Center,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct GitHudConfig {
     pub repos: Vec<WatchedRepo>,
     /// Commits drawn on the desktop HUD. `0` is the derived default; Task 3
@@ -42,10 +51,66 @@ pub struct GitHudConfig {
     /// Whether to draw a backdrop background on HUD commit bubbles.
     #[serde(default)]
     pub hud_bubble_bg: bool,
-    /// Custom background color for HUD commit bubbles in hex format (e.g., "#14141ed9").
+    /// Custom background tint for HUD commit bubbles in 6-digit hex (e.g., "#14141e").
+    /// Legacy 8-digit values are still accepted; alpha is derived via `hud_bg_opacity`.
     #[serde(default)]
     pub hud_bg_color: Option<String>,
+    /// Backdrop transparency in `0.0..=1.0`. `None` derives from the hex alpha
+    /// (legacy) or falls back to the default `0.85`.
+    #[serde(default)]
+    pub hud_bg_opacity: Option<f32>,
+    /// Global repo-row time-to-live on the HUD, in seconds. `None` = always show.
+    #[serde(default)]
+    pub hud_repo_ttl_secs: Option<u64>,
 }
+
+/// A named background preset: a tint plus a default opacity.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HudBgPreset {
+    pub name: &'static str,
+    pub rgb: &'static str,
+    pub default_opacity: f32,
+}
+
+/// Curated HUD backdrop presets. Glassmorphism presets use a lower default
+/// opacity plus the hairline border applied at render time.
+pub const HUD_BG_PRESETS: &[HudBgPreset] = &[
+    HudBgPreset {
+        name: "Glass Dark",
+        rgb: "#14141e",
+        default_opacity: 0.72,
+    },
+    HudBgPreset {
+        name: "Glass Teal",
+        rgb: "#0f2a2a",
+        default_opacity: 0.68,
+    },
+    HudBgPreset {
+        name: "Glass Slate",
+        rgb: "#1e293b",
+        default_opacity: 0.70,
+    },
+    HudBgPreset {
+        name: "Slate",
+        rgb: "#1e293b",
+        default_opacity: 0.85,
+    },
+    HudBgPreset {
+        name: "Pitch Black",
+        rgb: "#050505",
+        default_opacity: 0.94,
+    },
+    HudBgPreset {
+        name: "Midnight",
+        rgb: "#0f172a",
+        default_opacity: 0.94,
+    },
+    HudBgPreset {
+        name: "Charcoal",
+        rgb: "#262626",
+        default_opacity: 0.90,
+    },
+];
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WatchedRepo {
@@ -224,6 +289,24 @@ mod tests {
             assert!(
                 parse_hex_color(hex).is_some(),
                 "swatch {hex} should parse as valid color"
+            );
+        }
+    }
+
+    #[test]
+    fn hud_bg_presets_have_valid_rgb_and_opacity() {
+        assert!(!HUD_BG_PRESETS.is_empty());
+        for preset in HUD_BG_PRESETS {
+            assert!(
+                parse_hex_color(preset.rgb).is_some(),
+                "preset {} rgb {} should parse",
+                preset.name,
+                preset.rgb
+            );
+            assert!(
+                (0.0..=1.0).contains(&preset.default_opacity),
+                "preset {} opacity should be in 0..=1",
+                preset.name
             );
         }
     }

@@ -7,7 +7,6 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::time::Instant;
 
 use cosmic::app::{Core, Task};
 use cosmic::cctk::sctk::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
@@ -25,12 +24,13 @@ use crate::git_backend::watcher::RepoWatcher;
 use crate::git_backend::{spawn_repo_pipeline, RepoUpdate};
 use crate::ipc::{cleanup_settings_socket, cleanup_socket, spawn_ipc_listener, IpcCommand};
 use crate::model::{
-    color_to_hsv, hsv_to_hex, parse_hex_color, DagLayout, GitHudConfig, HudPosition, WatchedRepo,
+    color_to_hsv, hsv_to_hex, parse_hex_color, unix_now, DagLayout, GitHudConfig, HudPosition,
+    WatchedRepo,
 };
 
 pub mod graph_canvas;
 pub mod hud_view;
-pub mod popup_view;
+pub mod settings;
 
 /// Terminate all running Git HUD instances and clear IPC sockets.
 pub fn terminate_all_instances() {
@@ -62,8 +62,9 @@ pub struct GitHudApp {
     pub settings_window_id: Option<Id>,
     pub config: GitHudConfig,
     pub repos_data: HashMap<PathBuf, DagLayout>,
-    pub last_activity: HashMap<PathBuf, Instant>,
+    pub last_activity: HashMap<PathBuf, i64>,
     pub active_repo_idx: usize,
+    pub settings_page: settings::SettingsPage,
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
     pub client_error: Option<String>,
@@ -91,6 +92,9 @@ pub enum Message {
     ToggleColorCommitText(bool),
     ToggleHudBubbleBg(bool),
     SetHudBgColor(String),
+    SetHudBgOpacity(f32),
+    SelectHudBgPreset(String, f32),
+    SetRepoTtl(Option<u64>),
     OpenColorPicker(ColorTarget),
     CloseColorPicker,
     SetColorHue(f32),
@@ -101,6 +105,7 @@ pub enum Message {
     SetGitClientCandidate(String),
     ClearClientError,
     LaunchExternalClient(PathBuf),
+    SelectSettingsPage(settings::SettingsPage),
     Ipc(IpcCommand),
     Tick,
     QuitApp,
@@ -305,6 +310,7 @@ impl cosmic::Application for GitHudApp {
             repos_data: HashMap::new(),
             last_activity: HashMap::new(),
             active_repo_idx: 0,
+            settings_page: settings::SettingsPage::General,
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
             client_error: None,
@@ -428,21 +434,11 @@ impl cosmic::Application for GitHudApp {
             Message::RepoUpdated(update) => {
                 if !update.is_initial {
                     self.last_activity
-                        .insert(update.repo_path.clone(), Instant::now());
+                        .insert(update.repo_path.clone(), unix_now());
                 } else if let Some(first_node) = update.layout.nodes.first() {
-                    let now_unix = std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .map(|d| d.as_secs() as i64)
-                        .unwrap_or(0);
-                    let commit_age = now_unix.saturating_sub(first_node.commit.timestamp);
-                    if commit_age < 60 {
-                        let offset = std::time::Duration::from_secs(commit_age as u64);
-                        self.last_activity.insert(
-                            update.repo_path.clone(),
-                            Instant::now()
-                                .checked_sub(offset)
-                                .unwrap_or_else(Instant::now),
-                        );
+                    if first_node.commit.timestamp > 0 {
+                        self.last_activity
+                            .insert(update.repo_path.clone(), first_node.commit.timestamp);
                     }
                 }
                 self.repos_data.insert(update.repo_path, update.layout);
@@ -520,6 +516,19 @@ impl cosmic::Application for GitHudApp {
                 self.config.hud_bg_color = Some(color);
                 let _ = save_config(&self.config);
             }
+            Message::SetHudBgOpacity(opacity) => {
+                self.config.hud_bg_opacity = Some(opacity.clamp(0.0, 1.0));
+                let _ = save_config(&self.config);
+            }
+            Message::SelectHudBgPreset(rgb, opacity) => {
+                self.config.hud_bg_color = Some(rgb);
+                self.config.hud_bg_opacity = Some(opacity.clamp(0.0, 1.0));
+                let _ = save_config(&self.config);
+            }
+            Message::SetRepoTtl(ttl) => {
+                self.config.hud_repo_ttl_secs = ttl;
+                let _ = save_config(&self.config);
+            }
             Message::OpenColorPicker(target) => {
                 let current_hex = match target {
                     ColorTarget::Repo(idx) => self
@@ -532,10 +541,11 @@ impl cosmic::Application for GitHudApp {
                         .config
                         .hud_bg_color
                         .clone()
-                        .unwrap_or_else(|| "#14141ed9".to_string()),
+                        .unwrap_or_else(|| "#14141e".to_string()),
                 };
-                let (h, _, _) =
-                    parse_hex_color(&current_hex).map(color_to_hsv).unwrap_or((120.0, 1.0, 1.0));
+                let (h, _, _) = parse_hex_color(&current_hex)
+                    .map(color_to_hsv)
+                    .unwrap_or((120.0, 1.0, 1.0));
                 self.active_color_target = Some(target);
                 self.color_hue = h;
                 self.color_hex_input = current_hex;
@@ -601,25 +611,24 @@ impl cosmic::Application for GitHudApp {
                     None => {}
                 }
             }
-            Message::ResetTargetColor => {
-                match self.active_color_target {
-                    Some(ColorTarget::Repo(idx)) => {
-                        if let Some(repo) = self.config.repos.get_mut(idx) {
-                            repo.color = None;
-                            let _ = save_config(&self.config);
-                        }
-                        self.color_hex_input = "#60a5fa".to_string();
-                        self.color_hue = 210.0;
-                    }
-                    Some(ColorTarget::HudBg) => {
-                        self.config.hud_bg_color = None;
+            Message::ResetTargetColor => match self.active_color_target {
+                Some(ColorTarget::Repo(idx)) => {
+                    if let Some(repo) = self.config.repos.get_mut(idx) {
+                        repo.color = None;
                         let _ = save_config(&self.config);
-                        self.color_hex_input = "#14141ed9".to_string();
-                        self.color_hue = 240.0;
                     }
-                    None => {}
+                    self.color_hex_input = "#60a5fa".to_string();
+                    self.color_hue = 210.0;
                 }
-            }
+                Some(ColorTarget::HudBg) => {
+                    self.config.hud_bg_color = None;
+                    self.config.hud_bg_opacity = None;
+                    let _ = save_config(&self.config);
+                    self.color_hex_input = "#14141e".to_string();
+                    self.color_hue = 240.0;
+                }
+                None => {}
+            },
             Message::SetGitClientCmd(cmd) => {
                 let trimmed = cmd.trim();
                 self.config.git_client_cmd = if trimmed.is_empty() {
@@ -637,6 +646,9 @@ impl cosmic::Application for GitHudApp {
             }
             Message::ClearClientError => {
                 self.client_error = None;
+            }
+            Message::SelectSettingsPage(page) => {
+                self.settings_page = page;
             }
             Message::AddRepo(path) => {
                 if !self.config.repos.iter().any(|r| r.path == path) {
@@ -762,7 +774,7 @@ impl cosmic::Application for GitHudApp {
 
             cosmic::widget::container(cosmic::widget::column![
                 header,
-                popup_view::view_settings_window(self)
+                settings::view_settings_window(self)
             ])
             .class(cosmic::theme::Container::WindowBackground)
             .width(cosmic::iced::Length::Fill)

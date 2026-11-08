@@ -5,9 +5,7 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic_applet_git_hud::ipc::{
-    cleanup_socket, send_command, try_bind_primary, IpcCommand,
-};
+use cosmic_applet_git_hud::ipc::{cleanup_socket, send_command, try_bind_primary, IpcCommand};
 use cosmic_applet_git_hud::ui::{terminate_all_instances, AppFlags, GitHudApp};
 
 fn main() -> cosmic::iced::Result {
@@ -95,7 +93,9 @@ fn main() -> cosmic::iced::Result {
                     std::process::exit(0);
                 }
                 Err(e) => {
-                    eprintln!("Failed to connect to existing instance: {e}. Cleaning up stale socket...");
+                    eprintln!(
+                        "Failed to connect to existing instance: {e}. Cleaning up stale socket..."
+                    );
                     cleanup_socket();
 
                     // Retry once after clearing stale socket

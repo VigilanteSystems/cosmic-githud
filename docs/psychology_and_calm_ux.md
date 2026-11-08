@@ -81,3 +81,22 @@ When an event is detected by the filesystem watcher (`notify`):
 * **Separation of Concerns**: Git client ecosystems already possess world-class dedicated applications for interactive staging, hunk review, rebasing, and branch navigation (GitKraken, GitHub Desktop, Sublime Merge, Lazygit, Gitg).
 * **Fitts's Law**: Moving a cursor to inspect or interact with an ambient element should provide direct, frictionless activation.
 * **Single-Click Dispatch**: Clicking an ambient repo pill or commit bubble launches the developer's pre-configured external Git client directly anchored to that repository path, avoiding duplicative bloat inside the applet.
+
+---
+
+## 7. Backdrop Transparency & Quiet Retirement (TTL)
+
+### A. Translucency as Peripheral Integration
+Opaque cards behave like windows pasted over the wallpaper: high figure-ground contrast, permanent visual weight, and a constant low-grade demand for attention. A translucent backdrop instead borrows the wallpaper's luminance and hue, so the HUD reads as part of the desktop rather than a floating alert.
+
+* **Glassmorphism without blur**: Wayland layer surfaces do not expose a portable backdrop-blur primitive. GitHUD simulates glass with a translucent tint plus a hairline 8%-alpha border and an 8px radius. The border is essential at low opacity: it preserves figure-ground separation without raising overall contrast.
+* **Opacity as a calm dial**: Exposing transparency directly lets users tune the HUD to their wallpaper. Busy wallpapers want higher opacity for legibility; flat wallpapers want lower opacity for seamlessness.
+* **Preset anchoring**: Named presets (Glass Dark, Slate, Midnight, etc.) reduce decision fatigue. The opacity slider then fine-tunes one perceptual dimension instead of asking users to author a color from scratch.
+
+### B. Quiet Retirement: Repo TTL as Semantic Decay
+Stale repository rows are a form of ambient clutter. A repo last touched two weeks ago carries no situational value and silently taxes peripheral attention every time the wallpaper is visible.
+
+* **Decay before removal**: The row has already dimmed to resting opacity (25%) long before the TTL expires. Removal therefore reads as the end of an already-quiet element, not a sudden disappearance.
+* **No alert semantics**: TTL never produces a toast, a blink, or a sound. The row simply stops being rendered on a later frame. This preserves the calm-computing contract: information enters and leaves the periphery without demanding focal attention.
+* **Global, predictable policy**: One global lifetime (Off / 1h / 6h / 12h / 24h / 48h / 7d) keeps the rule legible. Per-repo exceptions would add configuration surface and make the HUD harder to predict.
+* **Restart-safe recency**: Activity is stored as wall-clock unix seconds seeded from the head commit timestamp. TTL therefore remains correct after a daemon restart, including immediately after a reboot when a monotonic clock has too little history.

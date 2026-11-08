@@ -46,3 +46,33 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Comprehensive Documentation, Architecture Refinement, and README Overhaul (Task 10)**
   *Link: [./tracks/documentation_readme_update_20261106/](./tracks/documentation_readme_update_20261106/)*
+
+---
+
+- [x] **Track: Config Schema Extension (Background Opacity + Repo TTL)**
+  *Link: [./tracks/config_schema_background_ttl_20261108/](./tracks/config_schema_background_ttl_20261108/)*
+
+---
+
+- [x] **Track: Repo HUD Display Time-to-Live (TTL) Filtering**
+  *Link: [./tracks/repo_hud_ttl_20261108/](./tracks/repo_hud_ttl_20261108/)*
+
+---
+
+- [x] **Track: HUD Background Render Engine (Presets + Opacity)**
+  *Link: [./tracks/hud_background_presets_20261108/](./tracks/hud_background_presets_20261108/)*
+
+---
+
+- [x] **Track: Settings Window Redesign (Modular Pages + Navigation)**
+  *Link: [./tracks/settings_window_redesign_20261108/](./tracks/settings_window_redesign_20261108/)*
+
+---
+
+- [x] **Track: Settings Controls (Repo TTL + Background Presets/Opacity)**
+  *Link: [./tracks/settings_controls_ttl_background_20261108/](./tracks/settings_controls_ttl_background_20261108/)*
+
+---
+
+- [x] **Track: Documentation Update (Config, Presets, TTL, Architecture)**
+  *Link: [./tracks/documentation_update_20261108/](./tracks/documentation_update_20261108/)*

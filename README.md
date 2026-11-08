@@ -88,7 +88,8 @@ GitHUD runs as a background daemon decoupled from any specific panel wing, expos
   * The circular status indicator dot on the HUD renders in the repository's assigned color.
 * **Optional Commit Text & Backdrop Styling**:
   * Toggle in settings to colorize the commit hash, agent badge, and commit message with the repository color.
-  * Optional translucent backdrop containers behind HUD commit bubbles with customizable color tints (Dark Glass, Slate, Pitch Black, Midnight, Charcoal).
+  * Translucent glassmorphic backdrop behind HUD commit bubbles: preset tints (Glass Dark, Glass Teal, Glass Slate, Slate, Pitch Black, Midnight, Charcoal), an independent opacity slider, and a custom tint picker. True backdrop blur is unavailable on Wayland layer surfaces, so glass is simulated with a translucent tint plus a hairline border.
+  * Global repository display lifetime: retire a repo line from the HUD after a configurable idle window (Off, 1h, 6h, 12h, 24h, 48h, 7d) so stale repositories quietly leave the desktop.
 * **Calm Ambient Activity Bubbler**:
   * On new commit, an activity bubble glides into view showing author/agent badge, commit summary, and recency (`● [Agent] <subject> <time-ago>`).
   * Persists at 100% opacity for 10 seconds, then gracefully decays to a translucent resting pill (0.25 opacity).
@@ -225,7 +226,9 @@ Configuration is persisted in `ron` format under:
     git_client_cmd: Some("flatpak run com.gitbutler.gitbutler"),
     color_commit_text: false,
     hud_bubble_bg: true,
-    hud_bg_color: Some("#14141ed9"),
+    hud_bg_color: Some("#14141e"),
+    hud_bg_opacity: Some(0.72),
+    hud_repo_ttl_secs: Some(86400),
 )
 ```
 
@@ -237,7 +240,9 @@ Configuration is persisted in `ron` format under:
 | `git_client_cmd` | `Option<String>` | Custom launch command for external Git client. |
 | `color_commit_text` | `bool` | Whether to tint the commit text and badge on the HUD using the repository color (default: `false`). |
 | `hud_bubble_bg` | `bool` | Whether to draw a backdrop background container behind HUD commit bubbles (default: `false`). |
-| `hud_bg_color` | `Option<String>` | Backdrop background tint in hex format (e.g., `"#14141ed9"`). |
+| `hud_bg_color` | `Option<String>` | Backdrop tint as 6-digit hex (e.g., `"#14141e"`). Legacy 8-digit values still parse; alpha is then taken from `hud_bg_opacity` when set. |
+| `hud_bg_opacity` | `Option<f32>` | Backdrop transparency in `0.0..=1.0`. `None` derives from a legacy 8-digit hex alpha, else defaults to `0.85`. |
+| `hud_repo_ttl_secs` | `Option<u64>` | Global repo-row display lifetime in seconds. `None` = always show. A row hides once its last-activity age reaches this value. |
 
 ---
 

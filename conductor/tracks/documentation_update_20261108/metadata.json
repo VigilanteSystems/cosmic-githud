@@ -1,0 +1,8 @@
+{
+  "track_id": "documentation_update_20261108",
+  "type": "docs",
+  "status": "complete",
+  "created_at": "2026-11-08T00:00:00Z",
+  "updated_at": "2026-11-08T00:00:00Z",
+  "description": "Documentation: config table, background presets, TTL, architecture"
+}

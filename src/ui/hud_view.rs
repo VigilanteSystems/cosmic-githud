@@ -6,13 +6,13 @@
 
 #![forbid(unsafe_code)]
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use cosmic::iced::Length;
 use cosmic::widget::{column, container, row, text};
 use cosmic::Element;
 
-use crate::model::{parse_hex_color, HudPosition};
+use crate::model::{parse_hex_color, unix_now, GitHudConfig, HudPosition};
 use crate::ui::{GitHudApp, Message};
 
 pub const FRESH_BUBBLE_DURATION: Duration = Duration::from_secs(10);
@@ -21,9 +21,9 @@ pub const IDLE_DIM_DURATION: Duration = Duration::from_secs(30 * 60);
 
 /// Calculate the render opacity and bubble state for a repository based on last activity.
 #[must_use]
-pub fn calculate_bubble_metrics(last_active: Option<Instant>, now: Instant) -> (f32, bool, u64) {
-    if let Some(timestamp) = last_active {
-        let elapsed = now.saturating_duration_since(timestamp).as_secs();
+pub fn calculate_bubble_metrics(last_active_unix: Option<i64>, now_unix: i64) -> (f32, bool, u64) {
+    if let Some(timestamp) = last_active_unix {
+        let elapsed = now_unix.saturating_sub(timestamp) as u64;
         let (opacity, is_fresh) = if elapsed < 10 {
             (1.0, true)
         } else if elapsed < 60 {
@@ -43,13 +43,57 @@ pub fn calculate_bubble_metrics(last_active: Option<Instant>, now: Instant) -> (
 
 /// Backwards-compatible opacity calculation helper.
 #[must_use]
-pub fn calculate_repo_opacity(last_active: Option<Instant>, now: Instant) -> f32 {
-    let (opacity, _, _) = calculate_bubble_metrics(last_active, now);
+pub fn calculate_repo_opacity(last_active_unix: Option<i64>, now_unix: i64) -> f32 {
+    let (opacity, _, _) = calculate_bubble_metrics(last_active_unix, now_unix);
     if opacity <= 0.3 {
         0.3
     } else {
         1.0
     }
+}
+
+/// Whether a repo row should still render on the HUD, given its last activity.
+///
+/// `None` ttl means "always show"; `None` activity means "never seen, show".
+/// Otherwise the row is visible only while `elapsed < ttl`.
+#[must_use]
+pub fn should_show_repo(last_active_unix: Option<i64>, now_unix: i64, ttl: Option<u64>) -> bool {
+    match (last_active_unix, ttl) {
+        (None, _) => true,
+        (Some(_), None) => true,
+        (Some(ts), Some(ttl)) => (now_unix.saturating_sub(ts) as u64) < ttl,
+    }
+}
+
+/// Resolve the HUD backdrop into `(rgb_tint, alpha)`.
+///
+/// Precedence: `hud_bg_color` tint (default `#14141e`); alpha from
+/// `hud_bg_opacity`, else a legacy 8-digit hex alpha, else `0.85`.
+#[must_use]
+pub fn resolve_hud_background(cfg: &GitHudConfig) -> (cosmic::iced::Color, f32) {
+    let base = cfg
+        .hud_bg_color
+        .as_deref()
+        .and_then(parse_hex_color)
+        .unwrap_or_else(|| cosmic::iced::Color::from_rgb8(0x14, 0x14, 0x1e));
+
+    let alpha = match cfg.hud_bg_opacity {
+        Some(a) => a,
+        None => {
+            let has_legacy_alpha = cfg
+                .hud_bg_color
+                .as_deref()
+                .map(|s| s.trim().trim_start_matches('#').len() == 8)
+                .unwrap_or(false);
+            if has_legacy_alpha {
+                base.a
+            } else {
+                0.85
+            }
+        }
+    };
+
+    (base, alpha.clamp(0.0, 1.0))
 }
 
 /// Format elapsed seconds into human-readable calm recency.
@@ -82,7 +126,7 @@ pub fn format_recency(elapsed_secs: u64) -> String {
 
 /// Render the stacked desktop HUD view containing all enabled repositories.
 pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
-    let now = Instant::now();
+    let now_unix = unix_now();
     let position = app.config.position;
 
     let (horiz_align, vert_align) = match position {
@@ -118,15 +162,20 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
 
     let mut hud_column = column![].spacing(6).padding(4).align_x(horiz_align);
     let mut any_visible = false;
+    let ttl = app.config.hud_repo_ttl_secs;
 
     for repo in &app.config.repos {
         if !repo.show_on_hud {
             continue;
         }
 
-        any_visible = true;
         let last_active = app.last_activity.get(&repo.path).copied();
-        let (_opacity, is_fresh, elapsed) = calculate_bubble_metrics(last_active, now);
+        if !should_show_repo(last_active, now_unix, ttl) {
+            continue;
+        }
+
+        any_visible = true;
+        let (_opacity, is_fresh, elapsed) = calculate_bubble_metrics(last_active, now_unix);
 
         let layout = app.repos_data.get(&repo.path);
         let is_dirty = layout.is_some_and(|l| l.has_uncommitted_changes);
@@ -164,11 +213,6 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
 
                 let dot_widget = text(status_dot).size(11).class(repo_color);
 
-                let now_unix = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map(|d| d.as_secs() as i64)
-                    .unwrap_or(0);
-
                 let recency_str = if commit.timestamp > 0 {
                     let commit_age = now_unix.saturating_sub(commit.timestamp) as u64;
                     format_recency(commit_age)
@@ -197,12 +241,10 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                 };
 
                 let bubble_container = if app.config.hud_bubble_bg {
-                    let bg_color = app
-                        .config
-                        .hud_bg_color
-                        .as_deref()
-                        .and_then(parse_hex_color)
-                        .unwrap_or(cosmic::iced::Color::from_rgba(0.08, 0.08, 0.12, 0.85));
+                    let (bg_rgb, bg_alpha) = resolve_hud_background(&app.config);
+                    let bg_color =
+                        cosmic::iced::Color::from_rgba(bg_rgb.r, bg_rgb.g, bg_rgb.b, bg_alpha);
+                    let border_color = cosmic::iced::Color::from_rgba(1.0, 1.0, 1.0, 0.08);
 
                     container(bubble_content)
                         .padding(if is_fresh { [6, 10] } else { [4, 8] })
@@ -210,8 +252,9 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                             cosmic::iced::widget::container::Style {
                                 background: Some(cosmic::iced::Background::Color(bg_color)),
                                 border: cosmic::iced::Border {
-                                    radius: 6.0.into(),
-                                    ..Default::default()
+                                    radius: 8.0.into(),
+                                    color: border_color,
+                                    width: 1.0,
                                 },
                                 ..Default::default()
                             }
@@ -243,7 +286,7 @@ mod tests {
 
     #[test]
     fn full_opacity_when_recently_active() {
-        let now = Instant::now();
+        let now = 1_700_000_000i64;
         let (opacity, is_fresh, _) = calculate_bubble_metrics(Some(now), now);
         assert_eq!(opacity, 1.0);
         assert!(is_fresh);
@@ -251,8 +294,8 @@ mod tests {
 
     #[test]
     fn dimmed_opacity_after_thirty_minutes() {
-        let now = Instant::now();
-        let past = now - Duration::from_secs(31 * 60);
+        let now = 1_700_000_000i64;
+        let past = now - 31 * 60;
         let (opacity, is_fresh, _) = calculate_bubble_metrics(Some(past), now);
         assert_eq!(opacity, 0.25);
         assert!(!is_fresh);
@@ -260,10 +303,71 @@ mod tests {
 
     #[test]
     fn full_opacity_when_no_recorded_timestamp() {
-        let now = Instant::now();
+        let now = 1_700_000_000i64;
         let (opacity, is_fresh, _) = calculate_bubble_metrics(None, now);
         assert_eq!(opacity, 1.0);
         assert!(!is_fresh);
+    }
+
+    #[test]
+    fn shows_repo_when_ttl_unset_or_activity_unknown() {
+        let now = 1_700_000_000i64;
+        assert!(should_show_repo(Some(now - 999_999), now, None));
+        assert!(should_show_repo(None, now, Some(86_400)));
+    }
+
+    #[test]
+    fn hides_repo_once_elapsed_reaches_ttl() {
+        let now = 1_700_000_000i64;
+        let ttl = Some(86_400u64);
+        // 23h59m elapsed -> still shown
+        assert!(should_show_repo(Some(now - 86_399), now, ttl));
+        // exactly ttl elapsed -> hidden (elapsed >= ttl)
+        assert!(!should_show_repo(Some(now - 86_400), now, ttl));
+        // well past ttl -> hidden
+        assert!(!should_show_repo(Some(now - 1_000_000), now, ttl));
+    }
+
+    #[test]
+    fn resolves_default_background_tint_and_opacity() {
+        let cfg = GitHudConfig::default();
+        let (color, alpha) = resolve_hud_background(&cfg);
+        assert_eq!(color, cosmic::iced::Color::from_rgb8(0x14, 0x14, 0x1e));
+        assert!((alpha - 0.85).abs() < 0.001);
+    }
+
+    #[test]
+    fn opacity_field_overrides_hex_alpha() {
+        let cfg = GitHudConfig {
+            hud_bg_color: Some("#14141ed9".to_string()),
+            hud_bg_opacity: Some(0.5),
+            ..Default::default()
+        };
+        let (_, alpha) = resolve_hud_background(&cfg);
+        assert!((alpha - 0.5).abs() < 0.001);
+    }
+
+    #[test]
+    fn legacy_8_digit_hex_alpha_used_when_no_opacity() {
+        let cfg = GitHudConfig {
+            hud_bg_color: Some("#14141ed9".to_string()),
+            hud_bg_opacity: None,
+            ..Default::default()
+        };
+        let (_, alpha) = resolve_hud_background(&cfg);
+        // d9 = 217/255 ~= 0.851
+        assert!((alpha - 217.0 / 255.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn six_digit_hex_defaults_to_0_85_when_no_opacity() {
+        let cfg = GitHudConfig {
+            hud_bg_color: Some("#1e293b".to_string()),
+            hud_bg_opacity: None,
+            ..Default::default()
+        };
+        let (_, alpha) = resolve_hud_background(&cfg);
+        assert!((alpha - 0.85).abs() < 0.001);
     }
 
     #[test]

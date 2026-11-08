@@ -70,8 +70,16 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
   - Decays to resting opacity (0.25).
   - Subtle breathing pulse indicates uncommitted changes or active writing.
 
-### 3.3 Dynamic Multi-Window Preferences (`src/ui/popup_view.rs`)
+### 3.3 Dynamic Multi-Window Preferences (`src/ui/settings/`)
 - Managed through `libcosmic` with `multi-window` feature enabled.
+- Organised as modular pages behind a `SettingsPage` router:
+  - `General`: HUD screen anchor and global repo display TTL.
+  - `Appearance`: commit text tint, backdrop presets, opacity slider, custom tint, live HUD preview.
+  - `Repositories`: watched repo list, per-repo color/HUD toggle, activity graph.
+  - `GitClient`: detected client quick-select and custom launch command.
+  - `About`: product identity.
+  - `color_picker`: shared hue slider + 64-swatch grid for repo and backdrop colors.
+- Window mode shows a left navigation rail; the applet popup stacks all pages in one scroll.
 - Daemon initializes with `Settings::default().is_daemon(true).no_main_window(true)`:
   - No initial window pops up on application launch.
 - On demand, calls `cosmic::iced::window::open(...)` with `cosmic::iced::window::Position::Centered`.
@@ -92,6 +100,14 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
 - `watcher.rs`: Listens for filesystem change notifications across `.git/refs/heads/`, `.git/HEAD`, `.git/index`, and `.git/worktrees/`. Debounces bursts into singular events.
 - `parser.rs`: Traverses revision history via `gix::RevisionWalk`, detects AI agent commits via `Co-authored-by:` or trailer metadata, and assesses uncommitted changes.
 - `layout.rs`: Deterministic swimlane DAG positioning algorithm assigning lane indices, parent pointers, and bezier edge geometry.
+
+### 3.6 Calm Presentation: Backdrop and Repo TTL
+- `hud_view::resolve_hud_background` turns config into `(rgb_tint, alpha)`:
+  - Tint from `hud_bg_color` (6-digit) or the default `#14141e`.
+  - Alpha from `hud_bg_opacity`, else a legacy 8-digit hex alpha, else `0.85`.
+- Bubbles render with an rgba background, a hairline white border (8% alpha), and radius 8 — a simulated glassmorphism that avoids unsupported backdrop blur on layer surfaces.
+- `hud_view::should_show_repo` applies the global TTL: a row is hidden once `now_unix - last_active_unix >= hud_repo_ttl_secs`.
+- `last_activity` is stored as unix seconds, seeded from the head commit timestamp on first load, so TTL survives daemon restarts without monotonic-clock underflow.
 
 ---
 
@@ -114,8 +130,15 @@ src/
 └── ui/
     ├── mod.rs              # Application router, layer-shell lifecycle, update logic
     ├── graph_canvas.rs     # Canvas renderer with smooth bezier curves and badges
-    ├── hud_view.rs         # Transparent desktop HUD overlay widget
-    └── popup_view.rs       # Centered desktop preferences interface
+    ├── hud_view.rs         # HUD overlay, TTL filter, backdrop resolver
+    └── settings/
+        ├── mod.rs          # SettingsPage router, sidebar/tab navigation
+        ├── general.rs      # HUD position + repo TTL selector
+        ├── appearance.rs   # Text tint, backdrop presets, opacity, live preview
+        ├── repositories.rs # Watched repo list + activity graph
+        ├── git_client.rs   # External Git client selector
+        ├── about.rs        # Product identity
+        └── color_picker.rs # Shared hue slider + 64-swatch grid
 ```
 
 ---

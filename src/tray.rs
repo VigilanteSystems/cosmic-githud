@@ -14,10 +14,16 @@ use ksni::TrayMethods;
 use crate::ipc::{send_command, IpcCommand};
 use crate::ui::terminate_all_instances;
 
-static TRAY_ICON_128: &[u8] = include_bytes!("../resources/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.png");
-static TRAY_ICON_16: &[u8] = include_bytes!("../resources/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic-16.png");
-static TRAY_ICON_24: &[u8] = include_bytes!("../resources/icons/hicolor/24x24/apps/com.system76.CosmicAppletGitHud.png");
-static TRAY_ICON_32: &[u8] = include_bytes!("../resources/icons/hicolor/32x32/apps/com.system76.CosmicAppletGitHud.png");
+static TRAY_ICON_128: &[u8] = include_bytes!(
+    "../resources/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.png"
+);
+static TRAY_ICON_16: &[u8] = include_bytes!(
+    "../resources/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic-16.png"
+);
+static TRAY_ICON_24: &[u8] =
+    include_bytes!("../resources/icons/hicolor/24x24/apps/com.system76.CosmicAppletGitHud.png");
+static TRAY_ICON_32: &[u8] =
+    include_bytes!("../resources/icons/hicolor/32x32/apps/com.system76.CosmicAppletGitHud.png");
 
 fn decode_png_to_ksni_icon(png_bytes: &[u8]) -> Option<ksni::Icon> {
     let img = image::load_from_memory(png_bytes).ok()?.into_rgba8();

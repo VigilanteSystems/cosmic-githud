@@ -54,6 +54,8 @@ mod tests {
         assert_eq!(cfg.max_commits_hud, 8);
         assert_eq!(cfg.position, HudPosition::TopRight);
         assert_eq!(cfg.git_client_cmd, None);
+        assert_eq!(cfg.hud_bg_opacity, None);
+        assert_eq!(cfg.hud_repo_ttl_secs, None);
         assert!(cfg.repos.is_empty());
     }
 
@@ -71,7 +73,9 @@ mod tests {
             git_client_cmd: Some("gitkraken".to_string()),
             color_commit_text: true,
             hud_bubble_bg: true,
-            hud_bg_color: Some("#14141ed9".to_string()),
+            hud_bg_color: Some("#14141e".to_string()),
+            hud_bg_opacity: Some(0.72),
+            hud_repo_ttl_secs: Some(86_400),
         };
 
         let ron_str = ron::to_string(&original).expect("serialize");
@@ -86,5 +90,7 @@ mod tests {
         assert_eq!(deserialized.position, HudPosition::TopRight);
         assert_eq!(deserialized.git_client_cmd, None);
         assert_eq!(deserialized.max_commits_hud, 8);
+        assert_eq!(deserialized.hud_bg_opacity, None);
+        assert_eq!(deserialized.hud_repo_ttl_secs, None);
     }
 }

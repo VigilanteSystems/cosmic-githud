@@ -1,0 +1,126 @@
+//! General settings: HUD screen position and repo display TTL.
+
+#![forbid(unsafe_code)]
+
+use cosmic::widget::{button, column, container, row, settings, text};
+use cosmic::Element;
+
+use crate::model::HudPosition;
+use crate::ui::{GitHudApp, Message};
+
+/// Repo-row TTL presets: label plus seconds (`None` = always show).
+pub const TTL_PRESETS: &[(&str, Option<u64>)] = &[
+    ("Off", None),
+    ("1h", Some(3_600)),
+    ("6h", Some(6 * 3_600)),
+    ("12h", Some(12 * 3_600)),
+    ("24h", Some(24 * 3_600)),
+    ("48h", Some(48 * 3_600)),
+    ("7d", Some(7 * 24 * 3_600)),
+];
+
+/// Render the General settings page.
+pub fn page(app: &GitHudApp) -> Element<'_, Message> {
+    let mut content = column![].spacing(16);
+
+    let current_pos = app.config.position;
+    let make_pos_btn = |pos: HudPosition, label: &'static str| {
+        let is_selected = current_pos == pos;
+        let btn_label = if is_selected {
+            format!("● {label}")
+        } else {
+            label.to_string()
+        };
+
+        if is_selected {
+            button::suggested(btn_label).on_press(Message::SetHudPosition(pos))
+        } else {
+            button::standard(btn_label).on_press(Message::SetHudPosition(pos))
+        }
+    };
+
+    let pos_grid = column![
+        row![
+            make_pos_btn(HudPosition::TopLeft, "Top Left"),
+            make_pos_btn(HudPosition::TopCenter, "Top Center"),
+            make_pos_btn(HudPosition::TopRight, "Top Right"),
+        ]
+        .spacing(8),
+        row![
+            make_pos_btn(HudPosition::CenterLeft, "Mid Left"),
+            make_pos_btn(HudPosition::Center, "Center"),
+            make_pos_btn(HudPosition::CenterRight, "Mid Right"),
+        ]
+        .spacing(8),
+        row![
+            make_pos_btn(HudPosition::BottomLeft, "Bottom Left"),
+            make_pos_btn(HudPosition::BottomCenter, "Bottom Center"),
+            make_pos_btn(HudPosition::BottomRight, "Bottom Right"),
+        ]
+        .spacing(8),
+    ]
+    .spacing(8);
+
+    let position_section = settings::section()
+        .title("HUD Screen Position")
+        .add(settings::item(
+            "Select screen anchor for transparent desktop HUD:",
+            container(pos_grid).padding(4),
+        ));
+    content = content.push(position_section);
+
+    let current_ttl = app.config.hud_repo_ttl_secs;
+    let mut ttl_row = row![].spacing(8);
+    for &(label, value) in TTL_PRESETS {
+        let is_active = current_ttl == value;
+        let btn_label = if is_active {
+            format!("● {label}")
+        } else {
+            label.to_string()
+        };
+        let btn = if is_active {
+            button::suggested(btn_label)
+        } else {
+            button::standard(btn_label).on_press(Message::SetRepoTtl(value))
+        };
+        ttl_row = ttl_row.push(btn);
+    }
+
+    let ttl_caption = match current_ttl {
+        None => "Repositories stay on the HUD until hidden manually.".to_string(),
+        Some(secs) => {
+            let hours = secs / 3_600;
+            format!("Repository lines retire from the HUD after {hours}h without activity.")
+        }
+    };
+
+    let ttl_section = settings::section()
+        .title("Repository Display Lifetime")
+        .add(settings::item(
+            "Hide repository lines after inactivity (global):",
+            container(ttl_row).padding(4),
+        ))
+        .add(settings::item(
+            "Current behavior:",
+            container(text(ttl_caption).size(12)),
+        ));
+    content = content.push(ttl_section);
+
+    content.into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ttl_presets_start_with_off_and_increase() {
+        assert_eq!(TTL_PRESETS[0], ("Off", None));
+        let mut last = 0u64;
+        for &(_, value) in &TTL_PRESETS[1..] {
+            let secs = value.expect("non-off preset carries seconds");
+            assert!(secs > last, "presets must increase monotonically");
+            last = secs;
+        }
+    }
+}
