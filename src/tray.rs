@@ -8,7 +8,7 @@
 
 use std::sync::OnceLock;
 
-use ksni::menu::{MenuItem, StandardItem};
+use ksni::menu::StandardItem;
 use ksni::TrayMethods;
 
 use crate::ipc::{send_command, IpcCommand};
@@ -90,26 +90,15 @@ impl ksni::Tray for GitHudTray {
     }
 
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
-        vec![
-            StandardItem {
-                label: "GitHUD Preferences...".into(),
-                activate: Box::new(|_| {
-                    let _ = send_command(IpcCommand::ShowSettings);
-                }),
-                ..Default::default()
-            }
-            .into(),
-            MenuItem::Separator,
-            StandardItem {
-                label: "Quit GitHUD".into(),
-                icon_name: "application-exit".into(),
-                activate: Box::new(|_| {
-                    terminate_all_instances();
-                }),
-                ..Default::default()
-            }
-            .into(),
-        ]
+        vec![StandardItem {
+            label: "Quit".into(),
+            icon_name: "application-exit".into(),
+            activate: Box::new(|_| {
+                terminate_all_instances();
+            }),
+            ..Default::default()
+        }
+        .into()]
     }
 }
 
