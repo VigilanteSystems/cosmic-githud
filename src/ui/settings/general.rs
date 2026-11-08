@@ -122,14 +122,6 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(8);
 
-    let ttl_caption = match current_ttl {
-        None => "Repositories stay on the HUD until hidden manually.".to_string(),
-        Some(secs) => {
-            let hours = secs / 3_600;
-            format!("Repository lines retire from the HUD after {hours}h without activity.")
-        }
-    };
-
     content = content.push(
         settings::section()
             .title("Repository Display Lifetime")
@@ -140,10 +132,6 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             .add(settings::flex_item(
                 "Custom time (hours, minutes, seconds):",
                 custom_row,
-            ))
-            .add(settings::flex_item(
-                "Current behavior:",
-                container(text(ttl_caption).size(12)),
             )),
     );
 

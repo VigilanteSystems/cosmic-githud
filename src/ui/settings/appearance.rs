@@ -140,12 +140,12 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
         .title("Backdrop & Transparency")
         .add(settings::item("Presets:", container(preset_col).padding(4)))
         .add(settings::item(
-            "Transparency:",
-            container(opacity_block).padding(4),
-        ))
-        .add(settings::item(
             "Custom backdrop tint:",
             container(bg_control).padding(4),
+        ))
+        .add(settings::item(
+            "Transparency:",
+            container(opacity_block).padding(4),
         ))
         .add(settings::item(
             "Live preview:",
