@@ -55,7 +55,7 @@ pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
     let github = support_button(ICON_GITHUB, "GitHub", GITHUB);
 
     let byline = row![
-        text("Made by").size(12),
+        text("Made by"),
         button::link("VigilanteSystems").on_press(Message::OpenUrl(WEBSITE.to_string())),
     ]
     .spacing(6)
@@ -68,17 +68,17 @@ pub fn page(_app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(8);
 
-    let thanks = column![
-        text("Thank you!").size(10),
-        text("If you like, buy me a coffee:").size(10),
+    let content = column![
+        headline,
+        github,
+        byline,
+        text("If you like, buy me a coffee:"),
+        sponsors,
+        cosmic::widget::text::heading("Thank you!"),
     ]
-    .spacing(2)
+    .spacing(10)
+    .width(cosmic::iced::Length::Fill)
     .align_x(cosmic::iced::Alignment::Center);
-
-    let content = column![headline, github, byline, thanks, sponsors,]
-        .spacing(10)
-        .width(cosmic::iced::Length::Fill)
-        .align_x(cosmic::iced::Alignment::Center);
 
     settings::section().add(content).into()
 }
