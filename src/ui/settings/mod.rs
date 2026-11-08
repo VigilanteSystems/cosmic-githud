@@ -1,8 +1,9 @@
-//! Settings as a single scrollable text tree.
+//! Settings window: Windows Server–style two-pane list.
 //!
-//! All sections are rendered in one scrollable column (the pre-redesign
-//! behavior). A plain-text tree header (▾/▸) lets users collapse sections,
-//! without big COSMIC buttons or nested scroll frames.
+//! Left pane is a plain text list of categories (one row each). Clicking a row
+//! swaps the right pane to that category's grouped settings. No collapsible
+//! drawers, no nested scroll frames, no bubbly nav buttons — just a flat text
+//! list of categories and rows of settings.
 
 #![forbid(unsafe_code)]
 
@@ -19,7 +20,7 @@ pub mod general;
 pub mod git_client;
 pub mod repositories;
 
-/// The top-level settings tree nodes.
+/// Settings categories, in UX order: most-used/core first, integration last.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SettingsPage {
     #[default]
@@ -31,7 +32,6 @@ pub enum SettingsPage {
 }
 
 impl SettingsPage {
-    /// Stable tree order.
     pub const ALL: [SettingsPage; 5] = [
         SettingsPage::General,
         SettingsPage::Appearance,
@@ -40,32 +40,64 @@ impl SettingsPage {
         SettingsPage::About,
     ];
 
-    /// Human-readable node title.
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
             SettingsPage::General => "General",
-            SettingsPage::Appearance => "Appearance",
+            SettingsPage::Appearance => "HUD Appearance",
             SettingsPage::Repositories => "Repositories",
-            SettingsPage::GitClient => "Git Client",
+            SettingsPage::GitClient => "External Git Client",
             SettingsPage::About => "About",
-        }
-    }
-
-    /// Index into [`GitHudApp::expanded_sections`].
-    #[must_use]
-    pub const fn index(self) -> usize {
-        match self {
-            SettingsPage::General => 0,
-            SettingsPage::Appearance => 1,
-            SettingsPage::Repositories => 2,
-            SettingsPage::GitClient => 3,
-            SettingsPage::About => 4,
         }
     }
 }
 
-/// Global error banner rendered above the tree.
+/// Left navigation row for one category.
+fn nav_row(page: SettingsPage, selected: SettingsPage) -> Element<'static, Message> {
+    let is_selected = selected == page;
+    let btn = if is_selected {
+        button::text(page.title())
+            .class(cosmic::theme::Button::Suggested)
+            .width(Length::Fill)
+            .padding([8, 12])
+    } else {
+        button::text(page.title())
+            .class(cosmic::theme::Button::Standard)
+            .width(Length::Fill)
+            .padding([8, 12])
+    };
+    btn.on_press(Message::SelectSettingsCategory(page)).into()
+}
+
+/// Left text-list column of categories.
+fn category_nav(app: &GitHudApp) -> Element<'_, Message> {
+    let mut col = column![].spacing(2).width(Length::Fixed(170.0));
+    for page in SettingsPage::ALL {
+        col = col.push(nav_row(page, app.selected_category));
+    }
+    container(col)
+        .padding([16, 8])
+        .width(Length::Fixed(170.0))
+        .into()
+}
+
+/// Right pane: grouped settings items for the selected category.
+fn settings_pane(app: &GitHudApp) -> Element<'_, Message> {
+    let content = match app.selected_category {
+        SettingsPage::General => general::page(app),
+        SettingsPage::Appearance => appearance::page(app),
+        SettingsPage::Repositories => repositories::page(app),
+        SettingsPage::GitClient => git_client::page(app),
+        SettingsPage::About => about::page(app),
+    };
+
+    scrollable(container(content).width(Length::Fill))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
+}
+
+/// Global error banner rendered above the body.
 fn error_banner(err_msg: &str) -> Element<'_, Message> {
     container(
         column![
@@ -94,50 +126,21 @@ fn footer() -> Element<'static, Message> {
     .into()
 }
 
-/// Render the content for a single tree node.
-fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
-    match page {
-        SettingsPage::General => general::page(app),
-        SettingsPage::Appearance => appearance::page(app),
-        SettingsPage::Repositories => repositories::page(app),
-        SettingsPage::GitClient => git_client::page(app),
-        SettingsPage::About => about::page(app),
-    }
-}
-
-/// Build the full settings tree.
-///
-/// Every node is expanded by default, restoring the old "all settings visible"
-/// behavior. Clicking a text header collapses or expands its subtree.
+/// Build the full settings body.
 pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
-    let mut content = column![].spacing(12);
+    let mut content = column![].spacing(0);
 
     if let Some(err_msg) = &app.client_error {
         content = content.push(error_banner(err_msg));
     }
 
-    content = content.push(
-        text("GitHUD Settings")
-            .size(16)
-            .font(cosmic::font::semibold()),
-    );
+    let body = row![category_nav(app), settings_pane(app)]
+        .spacing(0)
+        .height(Length::Fill);
 
-    for page in SettingsPage::ALL {
-        let idx = page.index();
-        let expanded = app.expanded_sections.get(idx).copied().unwrap_or(true);
-        let arrow = if expanded { "▾" } else { "▸" };
-
-        content = content.push(
-            button::text(format!("{arrow} {}", page.title()))
-                .on_press(Message::ToggleSettingsSection(idx)),
-        );
-
-        if expanded {
-            content = content.push(container(page_content(app, page)).padding([0, 0, 0, 16]));
-        }
-    }
-
+    content = content.push(body);
     content = content.push(footer());
+
     content.into()
 }
 
@@ -146,7 +149,8 @@ pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
     scrollable(
         container(build_settings_content(app))
             .padding(20)
-            .width(Length::Fill),
+            .width(Length::Fill)
+            .height(Length::Fill),
     )
     .into()
 }
