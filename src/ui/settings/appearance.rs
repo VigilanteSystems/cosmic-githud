@@ -8,7 +8,6 @@ use cosmic::Element;
 
 use crate::model::{parse_hex_color, HUD_BG_PRESETS};
 use crate::ui::hud_view::resolve_hud_background;
-use crate::ui::settings::color_popover;
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
 /// Render the Appearance settings page.
@@ -105,7 +104,7 @@ fn background_section(app: &GitHudApp) -> Element<'_, Message> {
             .padding([2, 8])
             .on_press(Message::OpenColorPicker(ColorTarget::HudBg))
     };
-    let bg_control = color_popover(app, ColorTarget::HudBg, bg_color_btn.into());
+    let bg_control: Element<'_, Message> = bg_color_btn.into();
 
     // Live preview of the resolved backdrop.
     let (rgb, alpha) = resolve_hud_background(&app.config);

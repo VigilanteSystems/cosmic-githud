@@ -7,10 +7,10 @@
 #![forbid(unsafe_code)]
 
 use cosmic::iced::Length;
-use cosmic::widget::{button, column, container, nav_bar, popover, row, scrollable};
+use cosmic::widget::{button, column, container, nav_bar, row, scrollable};
 use cosmic::Element;
 
-use crate::ui::{ColorTarget, GitHudApp, Message};
+use crate::ui::{GitHudApp, Message};
 
 pub mod about;
 pub mod appearance;
@@ -18,20 +18,18 @@ pub mod general;
 pub mod picker;
 pub mod repositories;
 
-/// Settings categories, in UX order: core HUD behavior first.
+/// Settings categories.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SettingsPage {
     #[default]
     General,
-    Appearance,
     Repositories,
     About,
 }
 
 impl SettingsPage {
-    pub const ALL: [SettingsPage; 4] = [
+    pub const ALL: [SettingsPage; 3] = [
         SettingsPage::General,
-        SettingsPage::Appearance,
         SettingsPage::Repositories,
         SettingsPage::About,
     ];
@@ -40,7 +38,6 @@ impl SettingsPage {
     pub const fn title(self) -> &'static str {
         match self {
             SettingsPage::General => "General",
-            SettingsPage::Appearance => "Appearance",
             SettingsPage::Repositories => "Repositories",
             SettingsPage::About => "About",
         }
@@ -51,7 +48,6 @@ impl SettingsPage {
     pub const fn icon_name(self) -> &'static str {
         match self {
             SettingsPage::General => "applications-system-symbolic",
-            SettingsPage::Appearance => "applications-graphics-symbolic",
             SettingsPage::Repositories => "folder-symbolic",
             SettingsPage::About => "help-about-symbolic",
         }
@@ -93,7 +89,6 @@ fn nav_rail(app: &GitHudApp) -> Element<'_, Message> {
 fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
     match page {
         SettingsPage::General => general::page(app),
-        SettingsPage::Appearance => appearance::page(app),
         SettingsPage::Repositories => repositories::page(app),
         SettingsPage::About => about::page(app),
     }
@@ -111,25 +106,6 @@ fn page_pane(app: &GitHudApp) -> Element<'_, Message> {
         .into()
 }
 
-/// Wrap a color trigger button in a popover that shows the color picker
-/// anchored below the trigger, like native COSMIC settings rows.
-pub fn color_popover<'a>(
-    app: &'a GitHudApp,
-    target: ColorTarget,
-    trigger: Element<'a, Message>,
-) -> Element<'a, Message> {
-    let pop = popover::popover(trigger)
-        .position(popover::Position::Bottom)
-        .on_close(Message::CloseColorPicker);
-
-    if app.active_color_target == Some(target) {
-        if let Some(panel) = picker::color_panel(app) {
-            return pop.popup(panel).into();
-        }
-    }
-    pop.into()
-}
-
 /// Build the full settings body: nav rail + scrollable content pane.
 pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
     let scroll = scrollable(page_pane(app))
@@ -140,11 +116,29 @@ pub fn build_settings_content(app: &GitHudApp) -> Element<'_, Message> {
 }
 
 /// Render desktop application window content when launched standalone.
+///
+/// The color picker, when open, is stacked as a centered modal over the
+/// settings body.
 pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
-    container(build_settings_content(app))
+    let base = container(build_settings_content(app))
         .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+        .height(Length::Fill);
+
+    match picker::color_panel(app) {
+        Some(panel) => {
+            let overlay = container(panel)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(cosmic::iced::Alignment::Center)
+                .align_y(cosmic::iced::Alignment::Center);
+
+            cosmic::iced::widget::Stack::with_children(vec![base.into(), overlay.into()])
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into()
+        }
+        None => base.into(),
+    }
 }
 
 /// Render applet popup when triggered from panel tray (content pane only).

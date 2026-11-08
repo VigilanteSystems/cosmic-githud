@@ -1,0 +1,8 @@
+{
+  "track_id": "settings_merge_appearance_general_20261108",
+  "type": "feature",
+  "status": "complete",
+  "created_at": "2026-11-08T00:00:00Z",
+  "updated_at": "2026-11-08T00:00:00Z",
+  "description": "Merge Appearance tab items into the General tab and remove the Appearance tab"
+}

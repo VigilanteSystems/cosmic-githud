@@ -86,3 +86,13 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: HUD Repo TTL Timing + Custom Time Entry (H/M/S)**
   *Link: [./tracks/hud_repo_ttl_custom_time_20261108/](./tracks/hud_repo_ttl_custom_time_20261108/)*
+
+---
+
+- [x] **Track: Color Picker Modal Polish (Centered, Labels Removed, Bigger Swatches)**
+  *Link: [./tracks/settings_color_picker_modal_20261108/](./tracks/settings_color_picker_modal_20261108/)*
+
+---
+
+- [x] **Track: Merge Appearance Tab into General**
+  *Link: [./tracks/settings_merge_appearance_general_20261108/](./tracks/settings_merge_appearance_general_20261108/)*

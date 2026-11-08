@@ -150,13 +150,13 @@ fn swatch_grid(current_hex: &str) -> Element<'_, Message> {
             let color = parse_hex_color(hex).unwrap_or(Color::WHITE);
             let is_active = current_hex.eq_ignore_ascii_case(hex);
             let btn = if is_active {
-                button::custom(text("●").size(12).class(color))
+                button::custom(text("●").size(24).class(color))
                     .class(cosmic::theme::Button::Suggested)
-                    .padding([0, 2])
+                    .padding([0, 1])
             } else {
-                button::custom(text("●").size(12).class(color))
+                button::custom(text("●").size(24).class(color))
                     .class(cosmic::theme::Button::Standard)
-                    .padding([0, 2])
+                    .padding([0, 1])
             };
             line = line.push(btn.on_press(Message::SelectPickerSwatch(hex.to_string())));
         }
@@ -179,35 +179,35 @@ pub fn color_panel(app: &GitHudApp) -> Option<Element<'_, Message>> {
     .width(cosmic::iced::Length::Fixed(300.0))
     .height(cosmic::iced::Length::Fixed(200.0));
 
-    let rainbow = column![
-        text("Rainbow strip").size(11),
-        slider(0.0..=360.0, app.picker_hue, Message::SetPickerHue)
-            .step(1.0)
-            .width(cosmic::iced::Length::Fixed(300.0))
-            .class(rainbow_slider_class()),
-    ]
-    .spacing(4);
+    let rainbow = slider(0.0..=360.0, app.picker_hue, Message::SetPickerHue)
+        .step(1.0)
+        .width(cosmic::iced::Length::Fixed(300.0))
+        .class(rainbow_slider_class());
 
     let hex_row = row![
         text("●").size(18).class(current),
         text_input("#RRGGBB", &app.picker_hex)
             .on_input(Message::SetPickerHex)
-            .width(cosmic::iced::Length::Fixed(240.0)),
+            .width(cosmic::iced::Length::Fixed(120.0)),
     ]
     .spacing(8)
     .align_y(cosmic::iced::Alignment::Center);
 
-    let buttons = row![
-        button::standard("Cancel").on_press(Message::CloseColorPicker),
-        button::suggested("Save").on_press(Message::ApplyPicker),
-    ]
-    .spacing(8);
+    let buttons = container(
+        row![
+            button::standard("Cancel").on_press(Message::CloseColorPicker),
+            button::suggested("Save").on_press(Message::ApplyPicker),
+        ]
+        .spacing(8),
+    )
+    .width(cosmic::iced::Length::Fill)
+    .align_x(cosmic::iced::Alignment::Center);
 
-    let left = column![square, rainbow, hex_row, buttons].spacing(8);
-    let right = column![text("Palette").size(11), swatch_grid(&app.picker_hex)].spacing(4);
+    let left = column![square, rainbow, hex_row].spacing(8);
+    let right = swatch_grid(&app.picker_hex);
 
     Some(
-        container(row![left, right].spacing(16))
+        container(column![row![left, right].spacing(16), buttons].spacing(8))
             .padding(12)
             .class(cosmic::theme::Container::Dialog(true))
             .into(),

@@ -6,7 +6,6 @@ use cosmic::widget::{button, column, container, row, settings, toggler};
 use cosmic::Element;
 
 use crate::model::parse_hex_color;
-use crate::ui::settings::color_popover;
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
 /// Render the Repositories settings page.
@@ -46,7 +45,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
                     .padding([0, 6])
                     .on_press(Message::OpenColorPicker(ColorTarget::Repo(idx)))
             };
-            let color_control = color_popover(app, ColorTarget::Repo(idx), color_btn.into());
+            let color_control: Element<'_, Message> = color_btn.into();
 
             let hud_toggle = toggler(repo.show_on_hud)
                 .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
