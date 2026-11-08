@@ -22,13 +22,13 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     if app.config.repos.is_empty() {
         repo_section = repo_section.add(settings::item(
             "No repositories monitored yet.",
-            button::suggested("+ Add Repository Folder").on_press(Message::PickFolder),
+            button::suggested("+ Add Repository").on_press(Message::PickFolder),
         ));
     } else {
         // Add-folder row sits at the top of the page.
         repo_section = repo_section.add(settings::item(
             "Add another folder to watch:",
-            button::suggested("+ Add Repository Folder").on_press(Message::PickFolder),
+            button::suggested("+ Add Repository").on_press(Message::PickFolder),
         ));
 
         for (idx, repo) in app.config.repos.iter().enumerate() {
