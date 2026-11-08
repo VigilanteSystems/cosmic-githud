@@ -65,6 +65,7 @@ impl SettingsPage {
 
 /// Left navigation rail. Same native styling as `nav_bar`, but shrink-to-fit
 /// so it hugs the longest category label instead of stretching with the window.
+/// The Stop GitHUD action sits at the bottom of this rail.
 fn nav_rail(app: &GitHudApp) -> Element<'_, Message> {
     let sp = cosmic::theme::spacing();
     let nav = cosmic::widget::segmented_button::vertical(&app.nav_model)
@@ -76,7 +77,16 @@ fn nav_rail(app: &GitHudApp) -> Element<'_, Message> {
         .style(cosmic::theme::SegmentedButton::NavBar)
         .width(Length::Shrink);
 
-    container(nav)
+    let rail = column![
+        nav,
+        cosmic::iced::widget::space::vertical(),
+        button::destructive("Stop GitHUD").on_press(Message::QuitApp),
+    ]
+    .spacing(sp.space_xxs)
+    .width(Length::Shrink)
+    .height(Length::Fill);
+
+    container(rail)
         .padding(sp.space_xxs)
         .width(Length::Shrink)
         .height(Length::Fill)
@@ -104,15 +114,6 @@ fn error_banner(err_msg: &str) -> Element<'_, Message> {
     .into()
 }
 
-/// Persistent footer with the global quit action.
-fn footer() -> Element<'static, Message> {
-    row![
-        cosmic::iced::widget::space::horizontal(),
-        button::destructive("Stop GitHUD").on_press(Message::QuitApp),
-    ]
-    .into()
-}
-
 /// Content for the currently selected category.
 fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
     match page {
@@ -124,7 +125,7 @@ fn page_content(app: &GitHudApp, page: SettingsPage) -> Element<'_, Message> {
     }
 }
 
-/// The right-hand pane: banner, selected page, footer — all in one scroll.
+/// The right-hand pane: banner and selected page in one scroll.
 fn page_pane(app: &GitHudApp) -> Element<'_, Message> {
     let mut pane = column![].spacing(16);
 
@@ -133,7 +134,6 @@ fn page_pane(app: &GitHudApp) -> Element<'_, Message> {
     }
 
     pane = pane.push(page_content(app, app.selected_page));
-    pane = pane.push(footer());
 
     container(pane)
         .width(Length::Fill)
