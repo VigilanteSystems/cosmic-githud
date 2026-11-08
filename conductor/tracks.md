@@ -76,3 +76,13 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Documentation Update (Config, Presets, TTL, Architecture)**
   *Link: [./tracks/documentation_update_20261108/](./tracks/documentation_update_20261108/)*
+
+---
+
+- [x] **Track: Settings UI in Native COSMIC Style + System Color Picker**
+  *Link: [./tracks/settings_ui_native_settings_colorpicker_20261108/](./tracks/settings_ui_native_settings_colorpicker_20261108/)*
+
+---
+
+- [x] **Track: HUD Repo TTL Timing + Custom Time Entry (H/M/S)**
+  *Link: [./tracks/hud_repo_ttl_custom_time_20261108/](./tracks/hud_repo_ttl_custom_time_20261108/)*

@@ -17,6 +17,7 @@ use cosmic::iced::runtime::platform_specific::wayland::layer_surface::{
 use cosmic::iced::runtime::platform_specific::wayland::CornerRadius;
 use cosmic::iced::window::Id;
 use cosmic::surface::action::{app_layer_shell, destroy_layer_shell, LiveSettings};
+use cosmic::widget::{color_picker, nav_bar};
 use cosmic::Element;
 
 use crate::config::{load_config, save_config, APP_ID};
@@ -24,7 +25,7 @@ use crate::git_backend::watcher::RepoWatcher;
 use crate::git_backend::{spawn_repo_pipeline, RepoUpdate};
 use crate::ipc::{cleanup_settings_socket, cleanup_socket, spawn_ipc_listener, IpcCommand};
 use crate::model::{
-    color_to_hsv, hsv_to_hex, parse_hex_color, unix_now, DagLayout, GitHudConfig, HudPosition,
+    color_to_hex, parse_hex_color, split_ttl, unix_now, DagLayout, GitHudConfig, HudPosition,
     WatchedRepo,
 };
 
@@ -64,12 +65,13 @@ pub struct GitHudApp {
     pub repos_data: HashMap<PathBuf, DagLayout>,
     pub last_activity: HashMap<PathBuf, i64>,
     pub active_repo_idx: usize,
+    pub nav_model: nav_bar::Model,
+    pub selected_page: settings::SettingsPage,
+    pub color_picker: color_picker::Model,
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
     pub client_error: Option<String>,
     pub active_color_target: Option<ColorTarget>,
-    pub color_hue: f32,
-    pub color_hex_input: String,
 }
 
 #[derive(Clone, Debug)]
@@ -94,12 +96,13 @@ pub enum Message {
     SetHudBgOpacity(f32),
     SelectHudBgPreset(String, f32),
     SetRepoTtl(Option<u64>),
+    SetTtlHours(u64),
+    SetTtlMinutes(u64),
+    SetTtlSeconds(u64),
     OpenColorPicker(ColorTarget),
     CloseColorPicker,
-    SetColorHue(f32),
-    SetColorHexInput(String),
-    SelectColorSwatch(String),
-    ResetTargetColor,
+    ColorPickerUpdate(color_picker::ColorPickerUpdate),
+    NavSelected(nav_bar::Id),
     SetGitClientCmd(String),
     SetGitClientCandidate(String),
     ClearClientError,
@@ -299,6 +302,26 @@ impl cosmic::Application for GitHudApp {
 
         let (update_tx, update_rx) = tokio::sync::mpsc::channel::<RepoUpdate>(32);
 
+        let mut nav_model = nav_bar::Model::default();
+        for (idx, page) in settings::SettingsPage::ALL.iter().enumerate() {
+            if idx == 0 {
+                nav_model
+                    .insert()
+                    .text(page.title())
+                    .icon(cosmic::widget::icon::from_name(page.icon_name()))
+                    .data::<settings::SettingsPage>(*page)
+                    .activate();
+            } else {
+                nav_model
+                    .insert()
+                    .text(page.title())
+                    .icon(cosmic::widget::icon::from_name(page.icon_name()))
+                    .data::<settings::SettingsPage>(*page);
+            }
+        }
+
+        let color_picker = color_picker::Model::new("Hex", "RGB", None, None);
+
         let mut app = GitHudApp {
             core,
             popup_id: None,
@@ -308,12 +331,13 @@ impl cosmic::Application for GitHudApp {
             repos_data: HashMap::new(),
             last_activity: HashMap::new(),
             active_repo_idx: 0,
+            nav_model,
+            selected_page: settings::SettingsPage::General,
+            color_picker,
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
             client_error: None,
             active_color_target: None,
-            color_hue: 120.0,
-            color_hex_input: String::new(),
         };
 
         // Spawn Freedesktop StatusNotifierItem (SNI) tray on D-Bus
@@ -526,6 +550,24 @@ impl cosmic::Application for GitHudApp {
                 self.config.hud_repo_ttl_secs = ttl;
                 let _ = save_config(&self.config);
             }
+            Message::SetTtlHours(hours) => {
+                let (_, m, s) = split_ttl(self.config.hud_repo_ttl_secs);
+                let total = hours * 3_600 + m * 60 + s;
+                self.config.hud_repo_ttl_secs = if total == 0 { None } else { Some(total) };
+                let _ = save_config(&self.config);
+            }
+            Message::SetTtlMinutes(minutes) => {
+                let (h, _, s) = split_ttl(self.config.hud_repo_ttl_secs);
+                let total = h * 3_600 + minutes * 60 + s;
+                self.config.hud_repo_ttl_secs = if total == 0 { None } else { Some(total) };
+                let _ = save_config(&self.config);
+            }
+            Message::SetTtlSeconds(seconds) => {
+                let (h, m, _) = split_ttl(self.config.hud_repo_ttl_secs);
+                let total = h * 3_600 + m * 60 + seconds;
+                self.config.hud_repo_ttl_secs = if total == 0 { None } else { Some(total) };
+                let _ = save_config(&self.config);
+            }
             Message::OpenColorPicker(target) => {
                 let current_hex = match target {
                     ColorTarget::Repo(idx) => self
@@ -540,92 +582,62 @@ impl cosmic::Application for GitHudApp {
                         .clone()
                         .unwrap_or_else(|| "#14141e".to_string()),
                 };
-                let (h, _, _) = parse_hex_color(&current_hex)
-                    .map(color_to_hsv)
-                    .unwrap_or((120.0, 1.0, 1.0));
+                let initial = parse_hex_color(&current_hex)
+                    .unwrap_or(cosmic::iced::Color::from_rgb8(0x14, 0x14, 0x1e));
+                let fallback = parse_hex_color("#4ade80");
+
                 self.active_color_target = Some(target);
-                self.color_hue = h;
-                self.color_hex_input = current_hex;
+                self.color_picker = color_picker::Model::new("Hex", "RGB", fallback, Some(initial));
+                let task = self
+                    .color_picker
+                    .update(color_picker::ColorPickerUpdate::ToggleColorPicker);
+                return task;
             }
             Message::CloseColorPicker => {
                 self.active_color_target = None;
+                let task = self
+                    .color_picker
+                    .update(color_picker::ColorPickerUpdate::Cancel);
+                return task;
             }
-            Message::SetColorHue(hue) => {
-                self.color_hue = hue;
-                let hex = hsv_to_hex(hue, 0.85, 0.95);
-                self.color_hex_input = hex.clone();
-                match self.active_color_target {
-                    Some(ColorTarget::Repo(idx)) => {
-                        if let Some(repo) = self.config.repos.get_mut(idx) {
-                            repo.color = Some(hex);
-                            let _ = save_config(&self.config);
-                        }
-                    }
-                    Some(ColorTarget::HudBg) => {
-                        self.config.hud_bg_color = Some(hex);
-                        let _ = save_config(&self.config);
-                    }
-                    None => {}
-                }
-            }
-            Message::SetColorHexInput(input) => {
-                self.color_hex_input = input.clone();
-                if let Some(parsed) = parse_hex_color(&input) {
-                    let (h, _, _) = color_to_hsv(parsed);
-                    self.color_hue = h;
-                    match self.active_color_target {
-                        Some(ColorTarget::Repo(idx)) => {
-                            if let Some(repo) = self.config.repos.get_mut(idx) {
-                                repo.color = Some(input);
-                                let _ = save_config(&self.config);
+            Message::ColorPickerUpdate(update) => {
+                let applied = matches!(
+                    update,
+                    color_picker::ColorPickerUpdate::AppliedColor
+                        | color_picker::ColorPickerUpdate::ActionFinished
+                );
+                let cancelled = matches!(update, color_picker::ColorPickerUpdate::Cancel);
+
+                let task = self.color_picker.update(update);
+
+                if applied {
+                    if let Some(color) = self.color_picker.get_applied_color() {
+                        let hex = color_to_hex(color);
+                        match self.active_color_target {
+                            Some(ColorTarget::Repo(idx)) => {
+                                if let Some(repo) = self.config.repos.get_mut(idx) {
+                                    repo.color = Some(hex);
+                                }
                             }
+                            Some(ColorTarget::HudBg) => {
+                                self.config.hud_bg_color = Some(hex);
+                            }
+                            None => {}
                         }
-                        Some(ColorTarget::HudBg) => {
-                            self.config.hud_bg_color = Some(input);
-                            let _ = save_config(&self.config);
-                        }
-                        None => {}
-                    }
-                }
-            }
-            Message::SelectColorSwatch(hex) => {
-                self.color_hex_input = hex.clone();
-                if let Some(parsed) = parse_hex_color(&hex) {
-                    let (h, _, _) = color_to_hsv(parsed);
-                    self.color_hue = h;
-                }
-                match self.active_color_target {
-                    Some(ColorTarget::Repo(idx)) => {
-                        if let Some(repo) = self.config.repos.get_mut(idx) {
-                            repo.color = Some(hex);
-                            let _ = save_config(&self.config);
-                        }
-                    }
-                    Some(ColorTarget::HudBg) => {
-                        self.config.hud_bg_color = Some(hex);
                         let _ = save_config(&self.config);
                     }
-                    None => {}
+                    self.active_color_target = None;
+                } else if cancelled {
+                    self.active_color_target = None;
+                }
+                return task;
+            }
+            Message::NavSelected(id) => {
+                self.nav_model.activate(id);
+                if let Some(page) = self.nav_model.data::<settings::SettingsPage>(id) {
+                    self.selected_page = *page;
                 }
             }
-            Message::ResetTargetColor => match self.active_color_target {
-                Some(ColorTarget::Repo(idx)) => {
-                    if let Some(repo) = self.config.repos.get_mut(idx) {
-                        repo.color = None;
-                        let _ = save_config(&self.config);
-                    }
-                    self.color_hex_input = "#60a5fa".to_string();
-                    self.color_hue = 210.0;
-                }
-                Some(ColorTarget::HudBg) => {
-                    self.config.hud_bg_color = None;
-                    self.config.hud_bg_opacity = None;
-                    let _ = save_config(&self.config);
-                    self.color_hex_input = "#14141e".to_string();
-                    self.color_hue = 240.0;
-                }
-                None => {}
-            },
             Message::SetGitClientCmd(cmd) => {
                 let trimmed = cmd.trim();
                 self.config.git_client_cmd = if trimmed.is_empty() {

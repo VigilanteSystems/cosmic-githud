@@ -209,6 +209,24 @@ pub fn color_to_hsv(c: cosmic::iced::Color) -> (f32, f32, f32) {
     (h, s, v)
 }
 
+/// Convert a [`cosmic::iced::Color`] into a 6-digit `#RRGGBB` hex string.
+#[must_use]
+pub fn color_to_hex(c: cosmic::iced::Color) -> String {
+    format!(
+        "#{:02x}{:02x}{:02x}",
+        (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
+        (c.g.clamp(0.0, 1.0) * 255.0).round() as u8,
+        (c.b.clamp(0.0, 1.0) * 255.0).round() as u8,
+    )
+}
+
+/// Split a TTL duration in seconds into `(hours, minutes, seconds)`.
+#[must_use]
+pub fn split_ttl(secs: Option<u64>) -> (u64, u64, u64) {
+    let total = secs.unwrap_or(0);
+    (total / 3_600, (total % 3_600) / 60, total % 60)
+}
+
 /// Parses a 6-digit (`#RRGGBB`) or 8-digit (`#RRGGBBAA`) hex string into [`cosmic::iced::Color`].
 #[must_use]
 pub fn parse_hex_color(hex: &str) -> Option<cosmic::iced::Color> {
@@ -309,6 +327,25 @@ mod tests {
                 preset.name
             );
         }
+    }
+
+    #[test]
+    fn color_to_hex_roundtrips() {
+        let color = parse_hex_color("#4ade80").expect("parse");
+        assert_eq!(color_to_hex(color), "#4ade80");
+        assert_eq!(
+            color_to_hex(cosmic::iced::Color::from_rgb8(0, 0, 0)),
+            "#000000"
+        );
+    }
+
+    #[test]
+    fn split_ttl_decomposes_seconds() {
+        assert_eq!(split_ttl(None), (0, 0, 0));
+        assert_eq!(split_ttl(Some(0)), (0, 0, 0));
+        assert_eq!(split_ttl(Some(86_400)), (24, 0, 0));
+        assert_eq!(split_ttl(Some(3_661)), (1, 1, 1));
+        assert_eq!(split_ttl(Some(3_600 * 48 + 60 * 30)), (48, 30, 0));
     }
 
     #[test]

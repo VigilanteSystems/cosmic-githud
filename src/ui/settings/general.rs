@@ -2,10 +2,10 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{button, column, container, row, settings, text};
+use cosmic::widget::{button, column, container, row, settings, spin_button, text};
 use cosmic::Element;
 
-use crate::model::HudPosition;
+use crate::model::{split_ttl, HudPosition};
 use crate::ui::{GitHudApp, Message};
 
 /// Repo-row TTL presets: label plus seconds (`None` = always show).
@@ -94,11 +94,45 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         }
     };
 
+    let (ttl_hours, ttl_minutes, ttl_seconds) = split_ttl(current_ttl);
+
+    let custom_row = row![
+        spin_button(
+            format!("{ttl_hours} h"),
+            ttl_hours,
+            1,
+            0,
+            999,
+            Message::SetTtlHours,
+        ),
+        spin_button(
+            format!("{ttl_minutes} min"),
+            ttl_minutes,
+            1,
+            0,
+            59,
+            Message::SetTtlMinutes,
+        ),
+        spin_button(
+            format!("{ttl_seconds} sec"),
+            ttl_seconds,
+            1,
+            0,
+            59,
+            Message::SetTtlSeconds,
+        ),
+    ]
+    .spacing(12);
+
     let ttl_section = settings::section()
         .title("Repository Display Lifetime")
         .add(settings::item(
             "Hide repository lines after inactivity (global):",
             container(ttl_row).padding(4),
+        ))
+        .add(settings::item(
+            "Custom time (hours, minutes, seconds):",
+            container(custom_row).padding(4),
         ))
         .add(settings::item(
             "Current behavior:",

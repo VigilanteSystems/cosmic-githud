@@ -8,7 +8,7 @@ use cosmic::Element;
 
 use crate::model::{parse_hex_color, HUD_BG_PRESETS};
 use crate::ui::hud_view::resolve_hud_background;
-use crate::ui::settings::color_picker;
+use crate::ui::settings::color_panel;
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
 /// Render the Appearance settings page.
@@ -37,8 +37,8 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     }
 
     if app.active_color_target == Some(ColorTarget::HudBg) {
-        if let Some(picker) = color_picker::build(app) {
-            content = content.push(picker);
+        if let Some(panel) = color_panel(app) {
+            content = content.push(panel);
         }
     }
 

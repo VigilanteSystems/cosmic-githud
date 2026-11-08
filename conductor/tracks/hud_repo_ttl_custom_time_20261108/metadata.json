@@ -1,0 +1,8 @@
+{
+  "track_id": "hud_repo_ttl_custom_time_20261108",
+  "type": "feature",
+  "status": "complete",
+  "created_at": "2026-11-08T00:00:00Z",
+  "updated_at": "2026-11-08T00:00:00Z",
+  "description": "HUD repo TTL: verify timing + custom hours/minutes/seconds number fields"
+}
