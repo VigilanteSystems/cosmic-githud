@@ -21,7 +21,7 @@ pub mod repositories;
 /// Cards use a fixed minimum width (10% wider than the old half-window width)
 /// and are centered, leaving empty space on both sides.
 fn settings_pane(app: &GitHudApp) -> Element<'_, Message> {
-    let content = container(repositories::page(app)).width(Length::Fixed(413.0));
+    let content = container(repositories::page(app)).width(Length::Fixed(454.0));
     let spacer = cosmic::iced::widget::space::horizontal;
 
     let centered = row![spacer(), content, spacer()];
