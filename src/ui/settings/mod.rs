@@ -29,15 +29,15 @@ pub enum SettingsPage {
 
 impl SettingsPage {
     pub const ALL: [SettingsPage; 3] = [
-        SettingsPage::General,
         SettingsPage::Repositories,
+        SettingsPage::General,
         SettingsPage::About,
     ];
 
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
-            SettingsPage::General => "General",
+            SettingsPage::General => "Settings",
             SettingsPage::Repositories => "Repositories",
             SettingsPage::About => "About",
         }

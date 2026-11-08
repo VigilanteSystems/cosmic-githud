@@ -96,3 +96,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Merge Appearance Tab into General**
   *Link: [./tracks/settings_merge_appearance_general_20261108/](./tracks/settings_merge_appearance_general_20261108/)*
+
+---
+
+- [x] **Track: Settings Nav Reorder/Rename + Per-Repo Backdrop**
+  *Link: [./tracks/settings_nav_repo_backdrop_20261108/](./tracks/settings_nav_repo_backdrop_20261108/)*

@@ -109,7 +109,7 @@ pub const HUD_BG_PRESETS: &[HudBgPreset] = &[
     },
 ];
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WatchedRepo {
     pub name: String,
     pub path: PathBuf,
@@ -117,6 +117,12 @@ pub struct WatchedRepo {
     /// Custom color hex code assigned to the repository (e.g., "#4ade80").
     #[serde(default)]
     pub color: Option<String>,
+    /// Per-repo HUD backdrop tint; `None` falls back to the global tint.
+    #[serde(default)]
+    pub bg_color: Option<String>,
+    /// Per-repo HUD backdrop opacity; `None` falls back to the global opacity.
+    #[serde(default)]
+    pub bg_opacity: Option<f32>,
 }
 
 /// Curated vibrant color presets for repositories.

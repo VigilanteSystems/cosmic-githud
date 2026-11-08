@@ -12,7 +12,7 @@ use cosmic::widget::{button, canvas, column, container, row, slider, text, text_
 use cosmic::Element;
 
 use crate::model::{hsv_to_color, parse_hex_color, SWATCH_GRID_64};
-use crate::ui::{GitHudApp, Message};
+use crate::ui::{ColorTarget, GitHudApp, Message};
 
 /// Canvas state: whether the pointer is dragging inside the SV square.
 #[derive(Default)]
@@ -193,6 +193,33 @@ pub fn color_panel(app: &GitHudApp) -> Option<Element<'_, Message>> {
     .spacing(8)
     .align_y(cosmic::iced::Alignment::Center);
 
+    // Backdrop targets also expose their opacity in the picker.
+    let backdrop_opacity = match app.active_color_target {
+        Some(ColorTarget::HudBg) => Some(app.config.hud_bg_opacity.unwrap_or(0.85)),
+        Some(ColorTarget::RepoBg(idx)) => Some(
+            app.config
+                .repos
+                .get(idx)
+                .and_then(|r| r.bg_opacity)
+                .or(app.config.hud_bg_opacity)
+                .unwrap_or(0.85),
+        ),
+        _ => None,
+    };
+
+    let mut left = column![square, rainbow, hex_row].spacing(8);
+    if let Some(opacity) = backdrop_opacity {
+        left = left.push(
+            column![
+                text(format!("Opacity: {:.0}%", opacity * 100.0)).size(11),
+                slider(0.0..=1.0, opacity, Message::SetPickerOpacity)
+                    .step(0.01)
+                    .width(cosmic::iced::Length::Fixed(300.0)),
+            ]
+            .spacing(4),
+        );
+    }
+
     let buttons = container(
         row![
             button::standard("Cancel").on_press(Message::CloseColorPicker),
@@ -203,7 +230,6 @@ pub fn color_panel(app: &GitHudApp) -> Option<Element<'_, Message>> {
     .width(cosmic::iced::Length::Fill)
     .align_x(cosmic::iced::Alignment::Center);
 
-    let left = column![square, rainbow, hex_row].spacing(8);
     let right = swatch_grid(&app.picker_hex);
 
     Some(

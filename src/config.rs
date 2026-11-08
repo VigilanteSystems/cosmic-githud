@@ -66,6 +66,8 @@ mod tests {
                 path: PathBuf::from("/tmp/test-repo"),
                 show_on_hud: true,
                 color: Some("#4ade80".to_string()),
+                bg_color: None,
+                bg_opacity: None,
             }],
             max_commits_hud: 12,
             position: HudPosition::BottomLeft,

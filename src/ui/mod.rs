@@ -55,6 +55,7 @@ pub struct AppFlags {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ColorTarget {
     Repo(usize),
+    RepoBg(usize),
     HudBg,
 }
 
@@ -108,6 +109,7 @@ pub enum Message {
     SetPickerHue(f32),
     SetPickerSv(f32, f32),
     SetPickerHex(String),
+    SetPickerOpacity(f32),
     SelectPickerSwatch(String),
     ApplyPicker,
     NavSelected(nav_bar::Id),
@@ -304,6 +306,8 @@ impl cosmic::Application for GitHudApp {
                     path: current_dir,
                     show_on_hud: true,
                     color: None,
+                    bg_color: None,
+                    bg_opacity: None,
                 });
                 let _ = save_config(&config);
             }
@@ -505,6 +509,8 @@ impl cosmic::Application for GitHudApp {
                         path: path.clone(),
                         show_on_hud: true,
                         color: None,
+                        bg_color: None,
+                        bg_opacity: None,
                     });
                     let _ = save_config(&self.config);
 
@@ -589,6 +595,13 @@ impl cosmic::Application for GitHudApp {
                             .get(idx)
                             .and_then(|r| r.color.clone())
                             .unwrap_or_else(|| "#4ade80".to_string()),
+                        ColorTarget::RepoBg(idx) => self
+                            .config
+                            .repos
+                            .get(idx)
+                            .and_then(|r| r.bg_color.clone())
+                            .or_else(|| self.config.hud_bg_color.clone())
+                            .unwrap_or_else(|| "#14141e".to_string()),
                         ColorTarget::HudBg => self
                             .config
                             .hud_bg_color
@@ -632,6 +645,21 @@ impl cosmic::Application for GitHudApp {
                     self.picker_val = v;
                 }
             }
+            Message::SetPickerOpacity(opacity) => {
+                let opacity = opacity.clamp(0.0, 1.0);
+                match self.active_color_target {
+                    Some(ColorTarget::HudBg) => {
+                        self.config.hud_bg_opacity = Some(opacity);
+                    }
+                    Some(ColorTarget::RepoBg(idx)) => {
+                        if let Some(repo) = self.config.repos.get_mut(idx) {
+                            repo.bg_opacity = Some(opacity);
+                        }
+                    }
+                    _ => {}
+                }
+                let _ = save_config(&self.config);
+            }
             Message::ApplyPicker => {
                 if let Some(color) = parse_hex_color(&self.picker_hex) {
                     let hex = color_to_hex(color);
@@ -639,6 +667,11 @@ impl cosmic::Application for GitHudApp {
                         Some(ColorTarget::Repo(idx)) => {
                             if let Some(repo) = self.config.repos.get_mut(idx) {
                                 repo.color = Some(hex);
+                            }
+                        }
+                        Some(ColorTarget::RepoBg(idx)) => {
+                            if let Some(repo) = self.config.repos.get_mut(idx) {
+                                repo.bg_color = Some(hex);
                             }
                         }
                         Some(ColorTarget::HudBg) => {
@@ -671,6 +704,8 @@ impl cosmic::Application for GitHudApp {
                         path: path.clone(),
                         show_on_hud: true,
                         color: None,
+                        bg_color: None,
+                        bg_opacity: None,
                     });
                     let _ = save_config(&self.config);
 
@@ -764,7 +799,7 @@ impl cosmic::Application for GitHudApp {
                 .unwrap_or_default();
 
             let header = cosmic::widget::header_bar()
-                .title("GitHUD Preferences")
+                .title("GitHUD")
                 .on_close(Message::CloseSettings)
                 .focused(focused);
 

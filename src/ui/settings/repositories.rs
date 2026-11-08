@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{button, column, container, row, settings, toggler};
+use cosmic::widget::{button, checkbox, column, container, row, settings};
 use cosmic::Element;
 
 use crate::model::parse_hex_color;
@@ -47,8 +47,30 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             };
             let color_control: Element<'_, Message> = color_btn.into();
 
-            let hud_toggle = toggler(repo.show_on_hud)
-                .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
+            let bg_hex = repo
+                .bg_color
+                .as_deref()
+                .or(app.config.hud_bg_color.as_deref())
+                .unwrap_or("#14141e");
+            let bg_color = parse_hex_color(bg_hex)
+                .unwrap_or_else(|| cosmic::iced::Color::from_rgb8(0x14, 0x14, 0x1e));
+            let bg_is_open = app.active_color_target == Some(ColorTarget::RepoBg(idx));
+            let bg_btn = if bg_is_open {
+                button::custom(cosmic::widget::text("▣").size(16).class(bg_color))
+                    .class(cosmic::theme::Button::Suggested)
+                    .padding([0, 6])
+                    .on_press(Message::CloseColorPicker)
+            } else {
+                button::custom(cosmic::widget::text("▣").size(16).class(bg_color))
+                    .class(cosmic::theme::Button::Standard)
+                    .padding([0, 6])
+                    .on_press(Message::OpenColorPicker(ColorTarget::RepoBg(idx)))
+            };
+            let bg_control: Element<'_, Message> = bg_btn.into();
+
+            let hud_check = checkbox(repo.show_on_hud)
+                .on_toggle(move |enabled| Message::ToggleHud(idx, enabled))
+                .size(18.0);
 
             let remove_btn =
                 button::custom(cosmic::widget::icon::from_name("window-close-symbolic"))
@@ -56,7 +78,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
                     .padding([2, 6])
                     .on_press(Message::RemoveRepo(idx));
 
-            let controls = row![hud_toggle, color_control, remove_btn]
+            let controls = row![hud_check, color_control, bg_control, remove_btn]
                 .spacing(8)
                 .align_y(cosmic::iced::Alignment::Center);
 

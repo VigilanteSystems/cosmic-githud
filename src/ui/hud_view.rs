@@ -65,24 +65,20 @@ pub fn should_show_repo(last_active_unix: Option<i64>, now_unix: i64, ttl: Optio
     }
 }
 
-/// Resolve the HUD backdrop into `(rgb_tint, alpha)`.
+/// Resolve a backdrop into `(rgb_tint, alpha)` from an optional tint and opacity.
 ///
-/// Precedence: `hud_bg_color` tint (default `#14141e`); alpha from
-/// `hud_bg_opacity`, else a legacy 8-digit hex alpha, else `0.85`.
+/// Precedence: tint hex (default `#14141e`); alpha from `opacity`, else a
+/// legacy 8-digit hex alpha, else `0.85`.
 #[must_use]
-pub fn resolve_hud_background(cfg: &GitHudConfig) -> (cosmic::iced::Color, f32) {
-    let base = cfg
-        .hud_bg_color
-        .as_deref()
+pub fn resolve_background(tint: Option<&str>, opacity: Option<f32>) -> (cosmic::iced::Color, f32) {
+    let base = tint
         .and_then(parse_hex_color)
         .unwrap_or_else(|| cosmic::iced::Color::from_rgb8(0x14, 0x14, 0x1e));
 
-    let alpha = match cfg.hud_bg_opacity {
+    let alpha = match opacity {
         Some(a) => a,
         None => {
-            let has_legacy_alpha = cfg
-                .hud_bg_color
-                .as_deref()
+            let has_legacy_alpha = tint
                 .map(|s| s.trim().trim_start_matches('#').len() == 8)
                 .unwrap_or(false);
             if has_legacy_alpha {
@@ -94,6 +90,24 @@ pub fn resolve_hud_background(cfg: &GitHudConfig) -> (cosmic::iced::Color, f32) 
     };
 
     (base, alpha.clamp(0.0, 1.0))
+}
+
+/// Resolve the global HUD backdrop into `(rgb_tint, alpha)`.
+#[must_use]
+pub fn resolve_hud_background(cfg: &GitHudConfig) -> (cosmic::iced::Color, f32) {
+    resolve_background(cfg.hud_bg_color.as_deref(), cfg.hud_bg_opacity)
+}
+
+/// Resolve a repository's backdrop, falling back to the global values.
+#[must_use]
+pub fn resolve_repo_background(
+    cfg: &GitHudConfig,
+    repo: &crate::model::WatchedRepo,
+) -> (cosmic::iced::Color, f32) {
+    resolve_background(
+        repo.bg_color.as_deref().or(cfg.hud_bg_color.as_deref()),
+        repo.bg_opacity.or(cfg.hud_bg_opacity),
+    )
 }
 
 /// Format elapsed seconds into human-readable calm recency.
@@ -241,7 +255,7 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                 };
 
                 let bubble_container = if app.config.hud_bubble_bg {
-                    let (bg_rgb, bg_alpha) = resolve_hud_background(&app.config);
+                    let (bg_rgb, bg_alpha) = resolve_repo_background(&app.config, repo);
                     let bg_color =
                         cosmic::iced::Color::from_rgba(bg_rgb.r, bg_rgb.g, bg_rgb.b, bg_alpha);
                     let border_color = cosmic::iced::Color::from_rgba(1.0, 1.0, 1.0, 0.08);
