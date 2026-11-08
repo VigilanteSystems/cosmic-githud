@@ -8,7 +8,7 @@
 
 use std::sync::OnceLock;
 
-use ksni::menu::StandardItem;
+use ksni::menu::{MenuItem, StandardItem};
 use ksni::TrayMethods;
 
 use crate::ipc::{send_command, IpcCommand};
@@ -99,6 +99,7 @@ impl ksni::Tray for GitHudTray {
                 ..Default::default()
             }
             .into(),
+            MenuItem::Separator,
             StandardItem {
                 label: "Quit".into(),
                 icon_name: "application-exit".into(),
