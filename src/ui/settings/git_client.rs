@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{button, container, row, settings, text, text_input};
+use cosmic::widget::{button, container, flex_row, settings, text, text_input};
 use cosmic::Element;
 
 use crate::ui::{GitHudApp, Message};
@@ -12,7 +12,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let detected_clients = crate::launcher::detect_git_clients();
     let current_client_cmd = app.config.git_client_cmd.as_deref().unwrap_or("");
 
-    let mut client_chips = row![].spacing(8);
+    let mut client_chips: Vec<Element<'_, Message>> = Vec::new();
     for candidate in &detected_clients {
         let is_active = if current_client_cmd.is_empty() {
             candidate.id == "gitbutler" && candidate.is_available
@@ -39,7 +39,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
                 .padding([2, 6])
                 .into()
         };
-        client_chips = client_chips.push(chip);
+        client_chips.push(chip);
     }
 
     let custom_cmd_input = text_input(
@@ -50,21 +50,21 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
 
     let mut section = settings::section()
         .title("External Git Client")
-        .add(settings::item(
+        .add(settings::flex_item(
             "Quick Select Detected Client:",
-            container(client_chips).padding(4),
+            flex_row(client_chips).spacing(4),
         ))
-        .add(settings::item(
+        .add(settings::flex_item(
             "Custom Launch Command:",
-            container(custom_cmd_input).padding(4),
+            container(custom_cmd_input).width(cosmic::iced::Length::Fixed(240.0)),
         ));
 
     if let Some(active_repo) = app.config.repos.get(app.active_repo_idx) {
-        let test_launch_btn = button::standard("Test Launch Client for Active Repo")
+        let test_launch_btn = button::standard("Test Launch")
             .on_press(Message::LaunchExternalClient(active_repo.path.clone()));
-        section = section.add(settings::item(
+        section = section.add(settings::flex_item(
             format!("Target: {}", active_repo.name),
-            container(test_launch_btn),
+            test_launch_btn,
         ));
     }
 

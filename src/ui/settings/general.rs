@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{button, column, container, row, settings, spin_button, text};
+use cosmic::widget::{button, column, container, flex_row, row, settings, spin_button, text};
 use cosmic::Element;
 
 use crate::model::{split_ttl, HudPosition};
@@ -23,6 +23,7 @@ pub const TTL_PRESETS: &[(&str, Option<u64>)] = &[
 pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let mut content = column![].spacing(16);
 
+    // --- Screen position ---------------------------------------------------
     let current_pos = app.config.position;
     let make_pos_btn = |pos: HudPosition, label: &'static str| {
         let is_selected = current_pos == pos;
@@ -46,32 +47,33 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             make_pos_btn(HudPosition::TopCenter, "Top Center"),
             make_pos_btn(HudPosition::TopRight, "Top Right"),
         ]
-        .spacing(8),
+        .spacing(6),
         row![
             make_pos_btn(HudPosition::CenterLeft, "Mid Left"),
             make_pos_btn(HudPosition::Center, "Center"),
             make_pos_btn(HudPosition::CenterRight, "Mid Right"),
         ]
-        .spacing(8),
+        .spacing(6),
         row![
             make_pos_btn(HudPosition::BottomLeft, "Bottom Left"),
             make_pos_btn(HudPosition::BottomCenter, "Bottom Center"),
             make_pos_btn(HudPosition::BottomRight, "Bottom Right"),
         ]
-        .spacing(8),
+        .spacing(6),
     ]
-    .spacing(8);
+    .spacing(6);
 
-    let position_section = settings::section()
-        .title("HUD Screen Position")
-        .add(settings::item(
+    content = content.push(settings::section().title("HUD Screen Position").add(
+        settings::flex_item(
             "Select screen anchor for transparent desktop HUD:",
             container(pos_grid).padding(4),
-        ));
-    content = content.push(position_section);
+        ),
+    ));
 
+    // --- Repository display lifetime --------------------------------------
     let current_ttl = app.config.hud_repo_ttl_secs;
-    let mut ttl_row = row![].spacing(8);
+
+    let mut ttl_chips: Vec<Element<'_, Message>> = Vec::new();
     for &(label, value) in TTL_PRESETS {
         let is_active = current_ttl == value;
         let btn_label = if is_active {
@@ -82,18 +84,13 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         let btn = if is_active {
             button::custom(text(btn_label).size(11)).class(cosmic::theme::Button::Suggested)
         } else {
-            button::custom(text(btn_label).size(11)).class(cosmic::theme::Button::Standard)
+            button::custom(text(btn_label).size(11))
+                .class(cosmic::theme::Button::Standard)
+                .on_press(Message::SetRepoTtl(value))
         };
-        ttl_row = ttl_row.push(btn.padding([2, 6]).on_press(Message::SetRepoTtl(value)));
+        ttl_chips.push(btn.padding([2, 6]).into());
     }
-
-    let ttl_caption = match current_ttl {
-        None => "Repositories stay on the HUD until hidden manually.".to_string(),
-        Some(secs) => {
-            let hours = secs / 3_600;
-            format!("Repository lines retire from the HUD after {hours}h without activity.")
-        }
-    };
+    let ttl_row = flex_row(ttl_chips).spacing(4);
 
     let (ttl_hours, ttl_minutes, ttl_seconds) = split_ttl(current_ttl);
 
@@ -123,23 +120,32 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             Message::SetTtlSeconds,
         ),
     ]
-    .spacing(12);
+    .spacing(8);
 
-    let ttl_section = settings::section()
-        .title("Repository Display Lifetime")
-        .add(settings::item(
-            "Hide repository lines after inactivity (global):",
-            container(ttl_row).padding(4),
-        ))
-        .add(settings::item(
-            "Custom time (hours, minutes, seconds):",
-            container(custom_row).padding(4),
-        ))
-        .add(settings::item(
-            "Current behavior:",
-            container(text(ttl_caption).size(12)),
-        ));
-    content = content.push(ttl_section);
+    let ttl_caption = match current_ttl {
+        None => "Repositories stay on the HUD until hidden manually.".to_string(),
+        Some(secs) => {
+            let hours = secs / 3_600;
+            format!("Repository lines retire from the HUD after {hours}h without activity.")
+        }
+    };
+
+    content = content.push(
+        settings::section()
+            .title("Repository Display Lifetime")
+            .add(settings::flex_item(
+                "Hide repository lines after inactivity (global):",
+                ttl_row,
+            ))
+            .add(settings::flex_item(
+                "Custom time (hours, minutes, seconds):",
+                custom_row,
+            ))
+            .add(settings::flex_item(
+                "Current behavior:",
+                container(text(ttl_caption).size(12)),
+            )),
+    );
 
     content.into()
 }

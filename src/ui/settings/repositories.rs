@@ -1,12 +1,11 @@
-//! Watched repositories list and the active repo activity graph.
+//! Watched repositories list.
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{button, column, container, row, settings, text, toggler};
+use cosmic::widget::{button, column, container, row, settings, toggler};
 use cosmic::Element;
 
 use crate::model::parse_hex_color;
-use crate::ui::graph_canvas::view_graph;
 use crate::ui::settings::color_popover;
 use crate::ui::{ColorTarget, GitHudApp, Message};
 
@@ -23,15 +22,6 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         ));
     } else {
         for (idx, repo) in app.config.repos.iter().enumerate() {
-            let repo_layout = app.repos_data.get(&repo.path);
-            let has_uncommitted = repo_layout.is_some_and(|l| l.has_uncommitted_changes);
-
-            let status_badge = if has_uncommitted {
-                text("● dirty").size(11)
-            } else {
-                text("○ clean").size(11)
-            };
-
             let repo_color = repo
                 .color
                 .as_deref()
@@ -40,12 +30,12 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
 
             let is_picker_open = app.active_color_target == Some(ColorTarget::Repo(idx));
             let color_btn = if is_picker_open {
-                button::custom(text("●").size(16).class(repo_color))
+                button::custom(cosmic::widget::text("●").size(16).class(repo_color))
                     .class(cosmic::theme::Button::Suggested)
                     .padding([0, 6])
                     .on_press(Message::CloseColorPicker)
             } else {
-                button::custom(text("●").size(16).class(repo_color))
+                button::custom(cosmic::widget::text("●").size(16).class(repo_color))
                     .class(cosmic::theme::Button::Standard)
                     .padding([0, 6])
                     .on_press(Message::OpenColorPicker(ColorTarget::Repo(idx)))
@@ -64,15 +54,9 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
                     .padding([2, 6])
                     .on_press(Message::RemoveRepo(idx));
 
-            let controls = row![
-                color_control,
-                status_badge,
-                hud_toggle,
-                open_btn,
-                remove_btn,
-            ]
-            .spacing(8)
-            .align_y(cosmic::iced::Alignment::Center);
+            let controls = row![color_control, hud_toggle, open_btn, remove_btn]
+                .spacing(8)
+                .align_y(cosmic::iced::Alignment::Center);
 
             let item_row = settings::item::builder(&repo.name)
                 .description(repo.path.to_string_lossy().to_string())
@@ -87,21 +71,6 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         ));
     }
     content = content.push(repo_section);
-
-    if let Some(active_repo) = app.config.repos.get(app.active_repo_idx) {
-        let mut graph_section =
-            settings::section().title(format!("Activity Graph: {}", active_repo.name));
-
-        if let Some(layout) = app.repos_data.get(&active_repo.path) {
-            graph_section =
-                graph_section.add(container(view_graph(layout.clone(), 1.0)).padding(8));
-        } else {
-            graph_section = graph_section.add(
-                container(text("Scanning git repository commit history...").size(12)).padding(8),
-            );
-        }
-        content = content.push(graph_section);
-    }
 
     content.into()
 }

@@ -146,12 +146,16 @@ pub fn color_panel(app: &GitHudApp) -> Option<Element<'_, Message>> {
         return None;
     }
     Some(
-        app.color_picker
-            .builder(Message::ColorPickerUpdate)
-            .save_label("Save")
-            .cancel_label("Cancel")
-            .build("Recent", "Copy to clipboard", "Copied to clipboard")
-            .into(),
+        container(
+            app.color_picker
+                .builder(Message::ColorPickerUpdate)
+                .save_label("Save")
+                .cancel_label("Cancel")
+                .build("Recent", "Copy to clipboard", "Copied to clipboard"),
+        )
+        .padding(12)
+        .class(cosmic::theme::Container::Dialog(true))
+        .into(),
     )
 }
 
