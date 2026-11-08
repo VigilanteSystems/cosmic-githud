@@ -51,16 +51,13 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             let hud_toggle = toggler(repo.show_on_hud)
                 .on_toggle(move |enabled| Message::ToggleHud(idx, enabled));
 
-            let open_btn = button::custom(cosmic::widget::icon::from_name("folder-open-symbolic"))
-                .padding([2, 6])
-                .on_press(Message::LaunchExternalClient(repo.path.clone()));
-
             let remove_btn =
-                button::custom(cosmic::widget::icon::from_name("edit-delete-symbolic"))
+                button::custom(cosmic::widget::icon::from_name("window-close-symbolic"))
+                    .class(cosmic::theme::Button::Destructive)
                     .padding([2, 6])
                     .on_press(Message::RemoveRepo(idx));
 
-            let controls = row![color_control, hud_toggle, open_btn, remove_btn]
+            let controls = row![color_control, remove_btn, hud_toggle]
                 .spacing(8)
                 .align_y(cosmic::iced::Alignment::Center);
 
