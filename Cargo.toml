@@ -1,6 +1,6 @@
 [package]
 name = "cosmic-applet-git-hud"
-version = "0.1.0"
+version = "0.1.5"
 edition = "2021"
 description = "Event-driven Git DAG visualizer for the COSMIC panel and a click-through desktop HUD"
 publish = false
