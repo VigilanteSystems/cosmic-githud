@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+use cosmic::iced::Length;
 use cosmic::widget::{button, checkbox, column, container, row, settings};
 use cosmic::Element;
 
@@ -12,6 +13,19 @@ use crate::ui::{ColorTarget, GitHudApp, Message};
 /// Render the single settings page.
 pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let mut content = column![].spacing(16);
+
+    // Logo above the About card: 25% narrower than the card column.
+    let logo_handle = cosmic::widget::image::Handle::from_bytes(
+        &include_bytes!("../../../resources/GitHUD_Logo.png")[..],
+    );
+    let logo = cosmic::widget::image(logo_handle)
+        .width(Length::Fixed(340.0))
+        .height(Length::Fixed(340.0));
+    content = content.push(
+        container(logo)
+            .width(Length::Fill)
+            .align_x(cosmic::iced::Alignment::Center),
+    );
 
     // About card first, then HUD position and display lifetime.
     content = content.push(about::about_card(app));
