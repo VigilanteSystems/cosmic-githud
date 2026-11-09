@@ -88,10 +88,21 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(6);
 
-    content = content.push(settings::section().title("GitHUD Position").add(card_block(
-        text("Select screen anchor for transparent desktop HUD:"),
-        container(pos_grid).padding(4),
-    )));
+    let position_label = column![
+        text("Select screen position:"),
+        text(
+            "For multiple display setups, open GitHUD on the display you want and select \
+             the wanted screen position. Select it again if it is already selected."
+        )
+        .size(11),
+    ]
+    .spacing(4);
+
+    content = content.push(
+        settings::section()
+            .title("GitHUD Position")
+            .add(card_block(position_label, container(pos_grid).padding(4))),
+    );
 
     // --- Repository display lifetime --------------------------------------
     let current_ttl = app.config.hud_repo_ttl_secs;
