@@ -37,7 +37,7 @@ GitHUD operates on the foundational principles of **Calm Computing**: providing 
 
 | Settings | System color picker modal |
 |---|---|
-| <img src="images/screenshots/settings.png" width="380" alt="GitHUD settings window"> | <img src="images/screenshots/color-picker.png" width="380" alt="GitHUD color picker modal"> |
+| <img src="" width="380" alt="GitHUD settings window"> | <img src="images/screenshots/color-picker.png" width="380" alt="GitHUD color picker modal"> |
 
 ---
 
