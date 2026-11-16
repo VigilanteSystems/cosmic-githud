@@ -98,7 +98,8 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
 - Renders native COSMIC `header_bar()` with close button, drag handle, and window decorations.
 - Closing the window calls `cosmic::iced::window::close(id)`, dismisses the window, and leaves the background daemon, HUD overlay, and tray icons uninterrupted.
 - Brand/icon assets: `resources/GitHUD_Logo.svg` → `GitHUD_Logo.png` for the UI;
-  `resources/GitHUD_AppIcon.png` is the square master for `scripts/generate_icons.py`.
+  `scripts/generate_icons.py` renders the SVG and crops the emblem for
+  desktop/tray icons.
 
 ### 3.4 Unix Domain Socket IPC Router (`src/ipc.rs`)
 - Socket path: `$XDG_RUNTIME_DIR/cosmic-applet-git-hud.sock`.

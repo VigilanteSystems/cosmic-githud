@@ -35,7 +35,7 @@ One binary. SNI tray + click-through layer-shell HUD + centered settings window.
 ## UI invariants (user-approved; do not regress)
 - Settings = one scrollable centered card column, 454px min width. No tabs, no sidebar, no nav rail, no in-GUI Stop button.
 - Card order: About → GitHUD Position → Repository Display Lifetime → Watched Repositories → Version.
-- Logo above About: transparent lockup (`resources/GitHUD_Logo.png`, from `GitHUD_Logo.svg`), 340px wide, aspect-preserving. No backdrop, no gradients. Icon master stays `resources/GitHUD_AppIcon.png`.
+- Logo above About: transparent lockup (`resources/GitHUD_Logo.png`, from `GitHUD_Logo.svg`), 340px wide, aspect-preserving. No backdrop, no gradients. Icons regenerate from the SVG via `scripts/generate_icons.py`.
 - Color picker = centered modal overlay: SV square, rainbow strip, hex field, 64 swatches, opacity for backdrop targets, Cancel/Save. No Hex/RGB tabs.
 - Tray menu: `Open GitHUD` / separator / `Quit`. Quit has no icon.
 - Removed on purpose: external Git client/launcher, dirty/clean badges, activity graph, global Appearance/Backdrop cards, GUI quit button.

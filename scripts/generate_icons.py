@@ -1,48 +1,41 @@
 #!/usr/bin/env python3
-"""Generate application icon resolutions and symbolic icons from the square icon master.
+"""Generate application icons from the transparent GitHUD logo SVG.
 
-The master is `resources/GitHUD_AppIcon.png` (emblem on a dark squircle). The
-transparent logo lockup used by the app/README is `GitHUD_Logo.svg`/`.png` and is
-not an icon source.
+Renders `resources/GitHUD_Logo.svg` at 3x, crops the git-tree emblem, and
+builds the COSMIC squircle icon, hicolor/transparent sizes, and symbolic icons.
+Requires the `cairosvg` Python package.
 """
 
-import os
+import io
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 import numpy as np
+import cairosvg
 
 ROOT_DIR = Path("/home/vigilante/KI_PROJECTS/cosmic-applet-githud")
-LOGO_PATH = ROOT_DIR / "resources" / "GitHUD_AppIcon.png"
+SVG_PATH = ROOT_DIR / "resources" / "GitHUD_Logo.svg"
 
-if not LOGO_PATH.exists():
-    raise FileNotFoundError(f"Icon master not found at {LOGO_PATH}")
+if not SVG_PATH.exists():
+    raise FileNotFoundError(f"Logo SVG not found at {SVG_PATH}")
 
-logo = Image.open(LOGO_PATH).convert("RGBA")
-width, height = logo.size
-print(f"Loaded master GitHUD_AppIcon.png: {width}x{height}")
+# 1. Render the full lockup at 3x and crop a square around the emblem.
+# In the 1024x570 viewBox the emblem occupies roughly x=302..722, y=0..420.
+SCALE = 3
+logo = Image.open(
+    io.BytesIO(cairosvg.svg2png(url=str(SVG_PATH), scale=SCALE))
+).convert("RGBA")
+print(f"Rendered {SVG_PATH.name} at {logo.width}x{logo.height}")
 
-# 1. Clean emblem crop (420x420 centered on emblem x=512, y=470)
-# Emblem content sits at y: 306..634, x: 404..621.
-# Text starts at y=696. Taking y: 260..680 completely isolates the emblem with equal margins.
-crop_box = (302, 260, 722, 680)
-emblem_crop = logo.crop(crop_box)
+emblem_crop = logo.crop((302 * SCALE, 0, (302 + 420) * SCALE, 420 * SCALE))
+emblem_transparent = emblem_crop.resize((420, 420), Image.Resampling.LANCZOS)
 
-# 2. Extract transparent emblem using alpha keying on the dark background
-arr = np.array(emblem_crop, dtype=np.float32)
-bg_top = np.array([13, 21, 48], dtype=np.float32)
-bg_bottom = np.array([25, 23, 56], dtype=np.float32)
-ys = np.linspace(0, 1, arr.shape[0])[:, None, None]
-bg_grad = bg_top * (1 - ys) + bg_bottom * ys
-diff = np.linalg.norm(arr[:, :, :3] - bg_grad, axis=2)
-alpha = np.clip((diff - 22.0) / 35.0, 0.0, 1.0) * 255.0
-arr[:, :, 3] = alpha
-emblem_transparent = Image.fromarray(arr.astype(np.uint8))
-
-# Save transparent emblem
+# 2. Save the transparent emblem used by documentation/packaging.
 (ROOT_DIR / "images").mkdir(parents=True, exist_ok=True)
 (ROOT_DIR / "resources" / "images").mkdir(parents=True, exist_ok=True)
 emblem_transparent.save(ROOT_DIR / "images" / "GitHUD_Emblem_Transparent.png", "PNG")
-emblem_transparent.save(ROOT_DIR / "resources" / "images" / "GitHUD_Emblem_Transparent.png", "PNG")
+emblem_transparent.save(
+    ROOT_DIR / "resources" / "images" / "GitHUD_Emblem_Transparent.png", "PNG"
+)
 
 # 3. Create 1024x1024 Master App Icon with COSMIC Squircle design
 master_icon = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
@@ -67,7 +60,7 @@ border_draw = ImageDraw.Draw(app_icon_base)
 border_draw.rounded_rectangle([64, 64, 960, 960], radius=190, outline=(68, 92, 136, 220), width=6)
 
 # Composite emblem into center (scaled to 680x680 inside the 896x896 squircle)
-emblem_scaled = emblem_transparent.resize((680, 680), Image.Resampling.LANCZOS)
+emblem_scaled = emblem_crop.resize((680, 680), Image.Resampling.LANCZOS)
 emblem_x = (1024 - 680) // 2
 emblem_y = (1024 - 680) // 2
 app_icon_base.alpha_composite(emblem_scaled, (emblem_x, emblem_y))
@@ -87,11 +80,11 @@ for s in sizes:
     # Also transparent icon variant
     trans_dir = ROOT_DIR / "resources" / "icons" / "transparent" / f"{s}x{s}"
     trans_dir.mkdir(parents=True, exist_ok=True)
-    res_trans = emblem_transparent.resize((s, s), Image.Resampling.LANCZOS)
+    res_trans = emblem_crop.resize((s, s), Image.Resampling.LANCZOS)
     res_trans.save(trans_dir / "com.system76.CosmicAppletGitHud.png", "PNG")
 
 # 5. Create high-contrast symbolic icon strictly from the emblem
-arr_trans = np.array(emblem_transparent)
+arr_trans = np.array(emblem_crop)
 lum = 0.299 * arr_trans[:, :, 0] + 0.587 * arr_trans[:, :, 1] + 0.114 * arr_trans[:, :, 2]
 symbolic_alpha = np.clip((lum / 255.0) * (arr_trans[:, :, 3] / 255.0) * 1.8, 0.0, 1.0) * 255.0
 symbolic_arr = np.zeros_like(arr_trans)
@@ -111,4 +104,4 @@ sym_128.save(ROOT_DIR / "resources" / "com.system76.CosmicAppletGitHud-symbolic.
 sym_16 = symbolic_master.resize((16, 16), Image.Resampling.LANCZOS)
 sym_16.save(symbolic_dir / "com.system76.CosmicAppletGitHud-symbolic-16.png", "PNG")
 
-print("All icon assets generated strictly from resources/GitHUD_AppIcon.png.")
+print("All icon assets generated from resources/GitHUD_Logo.svg.")

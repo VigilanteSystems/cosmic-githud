@@ -47,10 +47,10 @@ GitHUD operates on the foundational principles of **Calm Computing**: providing 
 |---|---|---|
 | Vector lockup | `resources/GitHUD_Logo.svg` | Transparent emblem + `GitHUD` wordmark; source for the raster export |
 | PNG lockup | `resources/GitHUD_Logo.png` | 1024×570 transparent export embedded in the app and used by this README |
-| Square icon master | `resources/GitHUD_AppIcon.png` | Square emblem/wordmark source for `scripts/generate_icons.py` (desktop/tray icons) |
 
-Documentation copies live under `images/` (`GitHUD_Logo.svg`, `GitHUD_Logo.png`,
-`GitHUD_Icon.png`).
+Desktop and tray icons are generated from the emblem in `GitHUD_Logo.svg` by
+`scripts/generate_icons.py` (requires `cairosvg`). Documentation copies live under
+`images/` (`GitHUD_Logo.svg`, `GitHUD_Logo.png`, `GitHUD_Icon.png`).
 
 ---
 
