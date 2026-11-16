@@ -3,17 +3,12 @@
   <title>GitHUD</title>
   <desc>GitHUD git-tree emblem and wordmark, transparent background.</desc>
   <defs>
-    <linearGradient id="stem-fade" x1="0" y1="66.5" x2="0" y2="336.5" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#46DC82"/>
-      <stop offset="0.58" stop-color="#46DC82"/>
-      <stop offset="0.76" stop-color="#A8AEC8"/>
-      <stop offset="1" stop-color="#A8AEC8"/>
-    </linearGradient>
   </defs>
 
   <g id="emblem">
     <g fill="none" stroke-linecap="round">
-      <path d="M511.5 66.5 V336.5" stroke="url(#stem-fade)" stroke-width="17"/>
+      <path d="M511.5 66.5 V253" stroke="#46DC82" stroke-width="17" stroke-linecap="butt"/>
+      <path d="M511.5 253 V336.5" stroke="#A8AEC8" stroke-width="17" stroke-linecap="butt"/>
       <path d="M432 166 V270" stroke="#3AB6FF" stroke-width="17"/>
       <path d="M432 270 C432 306 460 326 505 331" stroke="#3AB6FF" stroke-width="17"/>
       <path d="M590 135 V200 C590 234 562 252 516 255" stroke="#FFA63B" stroke-width="18"/>

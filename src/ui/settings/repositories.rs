@@ -14,13 +14,12 @@ use crate::ui::{ColorTarget, GitHudApp, Message};
 pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     let mut content = column![].spacing(16);
 
-    // Logo above the About card: 25% narrower than the card column.
+    // Transparent logo above the About card: 25% narrower than the card
+    // column, height follows the image aspect ratio.
     let logo_handle = cosmic::widget::image::Handle::from_bytes(
         &include_bytes!("../../../resources/GitHUD_Logo.png")[..],
     );
-    let logo = cosmic::widget::image(logo_handle)
-        .width(Length::Fixed(340.0))
-        .height(Length::Fixed(340.0));
+    let logo = cosmic::widget::image(logo_handle).width(Length::Fixed(340.0));
     content = content.push(
         container(logo)
             .width(Length::Fill)
