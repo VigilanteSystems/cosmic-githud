@@ -19,23 +19,47 @@ pub const FRESH_BUBBLE_DURATION: Duration = Duration::from_secs(10);
 pub const RECENT_ACTIVITY_DURATION: Duration = Duration::from_secs(5 * 60);
 pub const IDLE_DIM_DURATION: Duration = Duration::from_secs(30 * 60);
 
-/// Calculate the render opacity and bubble state for a repository based on last activity.
+/// Opacity floor for a bubble that has finished fading.
+pub const AGE_FLOOR: f32 = 0.32;
+/// Seconds a bubble stays at full strength after activity.
+pub const AGE_FRESH_SECS: u64 = 10;
+/// Fade length when no repository TTL is set.
+pub const AGE_DEFAULT_HORIZON: u64 = 30 * 60;
+
+/// Strength of a bubble from its age.
+///
+/// Full for the first 10 seconds, then a smoothstep down to [`AGE_FLOOR`].
+/// The fade finishes at the repository TTL when one is set, clamped to
+/// 60 seconds through 30 minutes. Unset TTL uses 30 minutes.
 #[must_use]
-pub fn calculate_bubble_metrics(last_active_unix: Option<i64>, now_unix: i64) -> (f32, bool, u64) {
+pub fn bubble_age_opacity(elapsed_secs: u64, ttl: Option<u64>) -> f32 {
+    let horizon = ttl
+        .unwrap_or(AGE_DEFAULT_HORIZON)
+        .clamp(60, AGE_DEFAULT_HORIZON);
+    if elapsed_secs <= AGE_FRESH_SECS {
+        return 1.0;
+    }
+    if elapsed_secs >= horizon {
+        return AGE_FLOOR;
+    }
+    let t = (elapsed_secs - AGE_FRESH_SECS) as f32 / (horizon - AGE_FRESH_SECS) as f32;
+    let s = t * t * (3.0 - 2.0 * t);
+    1.0 + (AGE_FLOOR - 1.0) * s
+}
+
+/// Calculate the render opacity and bubble state for a repository based on last activity.
+///
+/// `ttl` is the repository display lifetime. `None` fades across 30 minutes.
+#[must_use]
+pub fn calculate_bubble_metrics(
+    last_active_unix: Option<i64>,
+    now_unix: i64,
+    ttl: Option<u64>,
+) -> (f32, bool, u64) {
     if let Some(timestamp) = last_active_unix {
         let elapsed = now_unix.saturating_sub(timestamp) as u64;
-        let (opacity, is_fresh) = if elapsed < 10 {
-            (1.0, true)
-        } else if elapsed < 60 {
-            (0.85, false)
-        } else if elapsed < 300 {
-            (0.65, false)
-        } else if elapsed < 1800 {
-            (0.40, false)
-        } else {
-            (0.25, false)
-        };
-        (opacity, is_fresh, elapsed)
+        let opacity = bubble_age_opacity(elapsed, ttl);
+        (opacity, elapsed < AGE_FRESH_SECS, elapsed)
     } else {
         (1.0, false, 0)
     }
@@ -44,7 +68,7 @@ pub fn calculate_bubble_metrics(last_active_unix: Option<i64>, now_unix: i64) ->
 /// Backwards-compatible opacity calculation helper.
 #[must_use]
 pub fn calculate_repo_opacity(last_active_unix: Option<i64>, now_unix: i64) -> f32 {
-    let (opacity, _, _) = calculate_bubble_metrics(last_active_unix, now_unix);
+    let (opacity, _, _) = calculate_bubble_metrics(last_active_unix, now_unix, None);
     if opacity <= 0.3 {
         0.3
     } else {
@@ -208,7 +232,7 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
         }
 
         any_visible = true;
-        let (_opacity, is_fresh, elapsed) = calculate_bubble_metrics(last_active, now_unix);
+        let (age, is_fresh, elapsed) = calculate_bubble_metrics(last_active, now_unix, ttl);
 
         let layout = app.repos_data.get(&repo.path);
         let is_dirty = layout.is_some_and(|l| l.has_uncommitted_changes);
@@ -244,7 +268,20 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     summary_clean.push_str("...");
                 }
 
-                let dot_widget = text(status_dot).size(11).class(repo_color);
+                let mut ink = if app.config.color_commit_text {
+                    repo_color
+                } else {
+                    let theme_ink: cosmic::iced::Color =
+                        cosmic::theme::active().cosmic().on_bg_color().into();
+                    theme_ink
+                };
+                ink.a *= age;
+                let dot_ink = {
+                    let mut c = repo_color;
+                    c.a *= age;
+                    c
+                };
+                let dot_widget = text(status_dot).size(11).class(dot_ink);
 
                 let recency_str = if commit.timestamp > 0 {
                     let commit_age = now_unix.saturating_sub(commit.timestamp) as u64;
@@ -253,33 +290,27 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     format_recency(elapsed)
                 };
 
-                let bubble_content = if app.config.color_commit_text {
-                    row![
-                        dot_widget,
-                        text(short_hash).size(10).class(repo_color),
-                        text(agent_str).size(11).class(repo_color),
-                        text(summary_clean).size(11).class(repo_color),
-                        text(recency_str).size(10).class(repo_color),
-                    ]
-                    .spacing(6)
-                } else {
-                    row![
-                        dot_widget,
-                        text(short_hash).size(10),
-                        text(agent_str).size(11),
-                        text(summary_clean).size(11),
-                        text(recency_str).size(10),
-                    ]
-                    .spacing(6)
-                };
+                let bubble_content = row![
+                    dot_widget,
+                    text(short_hash).size(10).class(ink),
+                    text(agent_str).size(11).class(ink),
+                    text(summary_clean).size(11).class(ink),
+                    text(recency_str).size(10).class(ink),
+                ]
+                .spacing(6);
 
-                // Backdrops are always drawn now that the global switch is
-                // gone; per-repo tint/opacity override the global fallback.
+                // Per-repo tint and opacity, then scaled by age so the
+                // bubble backdrop itself fades. The layer-shell surface
+                // behind these bubbles stays clear.
                 let bubble_container = {
                     let (bg_rgb, bg_alpha) = resolve_repo_background(&app.config, repo);
-                    let bg_color =
-                        cosmic::iced::Color::from_rgba(bg_rgb.r, bg_rgb.g, bg_rgb.b, bg_alpha);
-                    let border_color = cosmic::iced::Color::from_rgba(1.0, 1.0, 1.0, 0.08);
+                    let bg_color = cosmic::iced::Color::from_rgba(
+                        bg_rgb.r,
+                        bg_rgb.g,
+                        bg_rgb.b,
+                        bg_alpha * age,
+                    );
+                    let border_color = cosmic::iced::Color::from_rgba(1.0, 1.0, 1.0, 0.08 * age);
 
                     container(bubble_content)
                         .padding(if is_fresh { [6, 10] } else { [4, 8] })
@@ -306,6 +337,7 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
     }
 
     container(hud_column)
+        .class(cosmic::theme::Container::Transparent)
         .width(Length::Fixed(420.0))
         .height(Length::Fixed(220.0))
         .align_x(horiz_align)
@@ -320,7 +352,7 @@ mod tests {
     #[test]
     fn full_opacity_when_recently_active() {
         let now = 1_700_000_000i64;
-        let (opacity, is_fresh, _) = calculate_bubble_metrics(Some(now), now);
+        let (opacity, is_fresh, _) = calculate_bubble_metrics(Some(now), now, None);
         assert_eq!(opacity, 1.0);
         assert!(is_fresh);
     }
@@ -329,15 +361,34 @@ mod tests {
     fn dimmed_opacity_after_thirty_minutes() {
         let now = 1_700_000_000i64;
         let past = now - 31 * 60;
-        let (opacity, is_fresh, _) = calculate_bubble_metrics(Some(past), now);
-        assert_eq!(opacity, 0.25);
+        let (opacity, is_fresh, _) = calculate_bubble_metrics(Some(past), now, None);
+        assert!((opacity - AGE_FLOOR).abs() < 0.001);
         assert!(!is_fresh);
+    }
+
+    #[test]
+    fn midpoint_fade_is_between_full_and_floor() {
+        let elapsed = AGE_FRESH_SECS + (AGE_DEFAULT_HORIZON - AGE_FRESH_SECS) / 2;
+        let opacity = bubble_age_opacity(elapsed, None);
+        assert!(opacity < 1.0);
+        assert!(opacity > AGE_FLOOR);
+        // smoothstep(0.5) = 0.5, so the midpoint is halfway to the floor.
+        let expected = 1.0 + (AGE_FLOOR - 1.0) * 0.5;
+        assert!((opacity - expected).abs() < 0.02);
+    }
+
+    #[test]
+    fn short_ttl_reaches_floor_at_the_clamped_horizon() {
+        let opacity = bubble_age_opacity(120, Some(120));
+        assert!((opacity - AGE_FLOOR).abs() < 0.001);
+        let still_fresh = bubble_age_opacity(10, Some(120));
+        assert!((still_fresh - 1.0).abs() < 0.001);
     }
 
     #[test]
     fn full_opacity_when_no_recorded_timestamp() {
         let now = 1_700_000_000i64;
-        let (opacity, is_fresh, _) = calculate_bubble_metrics(None, now);
+        let (opacity, is_fresh, _) = calculate_bubble_metrics(None, now, Some(60));
         assert_eq!(opacity, 1.0);
         assert!(!is_fresh);
     }

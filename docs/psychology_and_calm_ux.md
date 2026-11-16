@@ -44,7 +44,7 @@ According to Anne Treisman's *Feature Integration Theory*, low-level visual feat
 * **Calm Palette**:
   * Agent Activity / New Commit: Soft Teal / Cyan (`#29b6f6` / `#26a69a`). Communicates progress, vitality, and safety.
   * Dirty Uncommitted State: Gentle warm amber (`#ffa726`), not harsh red.
-  * Resting / Idle: Monochromatic low-luminance slate with 25%–30% resting opacity.
+  * Resting / Idle: Monochromatic low-luminance slate fading toward ~32% floor opacity over the age horizon.
 
 ---
 
@@ -67,12 +67,13 @@ When an event is detected by the filesystem watcher (`notify`):
    * Event badge scales gently from 0.95 to 1.0.
    * Opacity ramps from 0.0 to 1.0.
    * Displacement translates upward 12 pixels.
-2. **Persistence Phase (400ms - 8000ms)**:
-   * Information stays fully legible at 100% opacity for 8 seconds.
+2. **Persistence Phase (0s - 10s after activity)**:
+   * Information stays fully legible at 100% strength for 10 seconds.
    * Allows the developer to glance whenever their eyes reach a natural code break.
-3. **Decay / Sleep Phase (8000ms - 10000ms)**:
-   * Opacity fades smoothly from 1.0 to resting baseline (0.25).
-   * Badge contracts into a compact activity pill.
+3. **Decay Phase (after 10s)**:
+   * Backdrop and text fade together with a smoothstep curve from 1.0 down to ~0.32.
+   * The horizon is 30 minutes by default, or the configured repository display lifetime if shorter (clamped to 60s..30min).
+   * Age remains visible without a sudden step; the row retires entirely only when the TTL is reached.
 
 ---
 
@@ -96,7 +97,7 @@ Opaque cards behave like windows pasted over the wallpaper: high figure-ground c
 ### B. Quiet Retirement: Repo TTL as Semantic Decay
 Stale repository rows are a form of ambient clutter. A repo last touched two weeks ago carries no situational value and silently taxes peripheral attention every time the wallpaper is visible.
 
-* **Decay before removal**: The row has already dimmed to resting opacity (25%) long before the TTL expires. Removal therefore reads as the end of an already-quiet element, not a sudden disappearance.
+* **Decay before removal**: The row has already faded toward the ~32% floor before the TTL expires (or reaches it at the floor when horizon equals TTL). Removal therefore reads as the end of an already-quiet element, not a sudden disappearance.
 * **No alert semantics**: TTL never produces a toast, a blink, or a sound. The row simply stops being rendered on a later frame. This preserves the calm-computing contract: information enters and leaves the periphery without demanding focal attention.
 * **Global, predictable policy**: One global lifetime (Off / 1h / 6h / 12h / 24h / 48h / 7d) keeps the rule legible. Per-repo exceptions would add configuration surface and make the HUD harder to predict.
 * **Restart-safe recency**: Activity is stored as wall-clock unix seconds seeded from the head commit timestamp. TTL therefore remains correct after a daemon restart, including immediately after a reboot when a monotonic clock has too little history.

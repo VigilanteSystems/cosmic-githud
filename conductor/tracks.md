@@ -131,3 +131,38 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Versioning System + About Version Card**
   *Link: [./tracks/versioning_system_display_20261108/](./tracks/versioning_system_display_20261108/)*
+
+---
+
+- [x] **Track: HUD clear surface (no frosted overlay rectangle)**
+  *Link: [./tracks/hud_clear_surface_20261116/](./tracks/hud_clear_surface_20261116/)*
+
+---
+
+- [x] **Track: Settings window follows system transparency**
+  *Link: [./tracks/settings_system_transparency_20261116/](./tracks/settings_system_transparency_20261116/)*
+
+---
+
+- [x] **Track: Bubble age fade**
+  *Link: [./tracks/bubble_age_fade_20261116/](./tracks/bubble_age_fade_20261116/)*
+
+---
+
+- [ ] **Track: IPC socket race hardening**
+  *Link: [./tracks/ipc_socket_race_hardening_20261116/](./tracks/ipc_socket_race_hardening_20261116/)*
+
+---
+
+- [ ] **Track: Narrow Flatpak filesystem permissions**
+  *Link: [./tracks/flatpak_filesystem_scope_20261116/](./tracks/flatpak_filesystem_scope_20261116/)*
+
+---
+
+- [ ] **Track: Remove unused popup/graph canvas code**
+  *Link: [./tracks/remove_unused_popup_canvas_20261116/](./tracks/remove_unused_popup_canvas_20261116/)*
+
+---
+
+- [ ] **Track: Align psychology/UX doc with age-fade behavior**
+  *Link: [./tracks/psychology_doc_age_fade_sync_20261116/](./tracks/psychology_doc_age_fade_sync_20261116/)*

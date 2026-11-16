@@ -65,10 +65,11 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
 - Configured with `Layer::Top`, `KeyboardInteractivity::None`, and empty input zone (`input_zone: Some(Vec::new())`).
 - All mouse clicks and key events pass through cleanly to underlying windows.
 - Automatically adjusts anchors and margins based on user-selected `HudPosition` (9 anchors).
-- Renders author badge, commit subject, and dynamic opacity:
-  - 1.0 opacity for 10 seconds following a commit.
-  - Decays to resting opacity (0.25).
-  - Subtle breathing pulse indicates uncommitted changes or active writing.
+- The layer surface opts out of compositor blur. Only the bubbles paint a backdrop. The box that holds them stays clear.
+- Renders author badge, commit subject, and age fade:
+  - Full strength for 10 seconds after activity.
+  - Backdrop and text then smoothstep down to 0.32 by 30 minutes, or sooner when a shorter display lifetime is set.
+  - A dirty tree changes the status dot. It does not override the age fade.
 - Every bubble draws a glass backdrop: resolved tint+alpha, hairline 8%-alpha
   white border, 8px radius.
 

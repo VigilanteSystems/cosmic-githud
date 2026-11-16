@@ -213,18 +213,29 @@ pub fn position_to_layer_settings(position: HudPosition) -> (Anchor, IcedMargin)
     }
 }
 
+/// Layer-shell live settings for the HUD.
+///
+/// Blur stays off. The surface is a click-through overlay, not a window, so
+/// COSMIC window-background frosting must not paint a rectangle behind the
+/// bubbles. `Some(false)` is reapplied on theme updates.
+#[must_use]
+pub fn hud_live_settings() -> LiveSettings {
+    LiveSettings {
+        corners: Some(CornerRadius {
+            top_left: 0,
+            top_right: 0,
+            bottom_left: 0,
+            bottom_right: 0,
+        }),
+        blur: Some(false),
+        ..Default::default()
+    }
+}
+
 /// Helper to create or recreate the layer-shell HUD surface task.
 pub fn create_hud_surface_task() -> Task<Message> {
     let hud_action = app_layer_shell::<GitHudApp>(
-        |_| LiveSettings {
-            corners: Some(CornerRadius {
-                top_left: 0,
-                top_right: 0,
-                bottom_left: 0,
-                bottom_right: 0,
-            }),
-            ..Default::default()
-        },
+        |_| hud_live_settings(),
         move |state: &mut GitHudApp| {
             let id = Id::unique();
             state.hud_surface_id = Some(id);
@@ -262,23 +273,58 @@ impl GitHudApp {
     }
 
     /// Open or focus the floating centered settings window.
+    ///
+    /// Registered through libcosmic so blur and corner radius follow the
+    /// desktop window-transparency setting. The window itself is transparent
+    /// so the theme's translucent background can composite.
     pub fn open_settings_window(&mut self) -> Task<Message> {
         if let Some(id) = self.settings_window_id {
             return cosmic::iced::window::gain_focus(id);
         }
 
-        let (id, open_task) = cosmic::iced::window::open(cosmic::iced::window::Settings {
-            position: cosmic::iced::window::Position::Centered,
-            size: cosmic::iced::Size::new(680.0, 720.0),
-            decorations: false,
-            exit_on_close_request: false,
-            resizable: true,
-            ..Default::default()
-        });
+        let (id, action) = cosmic::surface::action::app_window::<GitHudApp>(
+            |_| LiveSettings::default(),
+            |_| cosmic::iced::window::Settings {
+                position: cosmic::iced::window::Position::Centered,
+                size: cosmic::iced::Size::new(680.0, 720.0),
+                min_size: Some(cosmic::iced::Size::new(500.0, 360.0)),
+                decorations: false,
+                exit_on_close_request: false,
+                resizable: true,
+                transparent: true,
+                ..Default::default()
+            },
+            Some(Box::new(|state: &GitHudApp| {
+                Element::from(settings_window_shell(state)).map(cosmic::Action::App)
+            })),
+        );
 
         self.settings_window_id = Some(id);
-        open_task.map(|id| cosmic::Action::App(Message::SettingsOpened(id)))
+        cosmic::task::message(cosmic::Action::Surface(action))
     }
+}
+
+/// Header plus settings body. One `WindowBackground` so the theme's
+/// translucent or solid window fill is a single layer.
+fn settings_window_shell(app: &GitHudApp) -> Element<'_, Message> {
+    let focused = app
+        .core
+        .focused_window()
+        .is_some_and(|id| Some(id) == app.settings_window_id);
+
+    let header = cosmic::widget::header_bar()
+        .title("GitHUD")
+        .on_close(Message::CloseSettings)
+        .focused(focused);
+
+    cosmic::widget::container(cosmic::widget::column![
+        header,
+        settings::view_settings_window(app)
+    ])
+    .class(cosmic::theme::Container::WindowBackground)
+    .width(cosmic::iced::Length::Fill)
+    .height(cosmic::iced::Length::Fill)
+    .into()
 }
 
 impl cosmic::Application for GitHudApp {
@@ -753,25 +799,7 @@ impl cosmic::Application for GitHudApp {
         if Some(id) == self.hud_surface_id {
             hud_view::view_hud(self)
         } else if Some(id) == self.settings_window_id {
-            let focused = self
-                .core()
-                .focused_window()
-                .map(|i| i == id)
-                .unwrap_or_default();
-
-            let header = cosmic::widget::header_bar()
-                .title("GitHUD")
-                .on_close(Message::CloseSettings)
-                .focused(focused);
-
-            cosmic::widget::container(cosmic::widget::column![
-                header,
-                settings::view_settings_window(self)
-            ])
-            .class(cosmic::theme::Container::WindowBackground)
-            .width(cosmic::iced::Length::Fill)
-            .height(cosmic::iced::Length::Fill)
-            .into()
+            settings_window_shell(self)
         } else {
             cosmic::widget::text("").into()
         }
@@ -817,6 +845,10 @@ mod tests {
         let (center_left, margin_cl) = position_to_layer_settings(HudPosition::CenterLeft);
         assert_eq!(center_left, Anchor::LEFT);
         assert_eq!(margin_cl.left, RIM_MARGIN);
+
+        let live = hud_live_settings();
+        assert_eq!(live.blur, Some(false));
+        assert_eq!(live.corners.map(|c| c.top_left), Some(0));
 
         let (center_right, margin_cr) = position_to_layer_settings(HudPosition::CenterRight);
         assert_eq!(center_right, Anchor::RIGHT);

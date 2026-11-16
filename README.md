@@ -105,7 +105,7 @@ GitHUD runs as a background daemon decoupled from any specific panel wing, expos
   * A repository row retires from the HUD once its last-activity age reaches the selected lifetime.
 * **Calm Ambient Activity Bubbler**:
   * On new commit, an activity bubble glides into view showing author/agent badge, commit summary, and recency (`● [Agent] <subject> <time-ago>`).
-  * Persists at 100% opacity for 10 seconds, then gracefully decays to a translucent resting pill (0.25 opacity).
+  * Stays at full strength for 10 seconds, then the whole bubble, backdrop included, fades smoothly to about 32% by 30 minutes (or by the display lifetime, if that is shorter).
   * Subtle breathing pulse indicates uncommitted/dirty changes in monitored repositories.
 * **9 Screen Positioning Anchors**:
   * Selectable positions: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`.

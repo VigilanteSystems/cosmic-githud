@@ -51,7 +51,9 @@ pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
 
     match picker::color_panel(app) {
         Some(panel) => {
+            // Opaque dialog fill so the picker stays readable on a frosted window.
             let overlay = container(panel)
+                .class(cosmic::theme::Container::Dialog(true))
                 .width(Length::Fill)
                 .height(Length::Fill)
                 .align_x(cosmic::iced::Alignment::Center)
