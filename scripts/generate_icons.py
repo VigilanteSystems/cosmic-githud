@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Generate all application icon resolutions and symbolic icons strictly from resources/GitHUD_Logo.png.
-Enforces #![forbid(unsafe_code)] standard and removes legacy placeholder SVG icons.
+"""Generate application icon resolutions and symbolic icons from the square icon master.
+
+The master is `resources/GitHUD_AppIcon.png` (emblem on a dark squircle). The
+transparent logo lockup used by the app/README is `GitHUD_Logo.svg`/`.png` and is
+not an icon source.
 """
 
 import os
@@ -9,14 +12,14 @@ from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
 
 ROOT_DIR = Path("/home/vigilante/KI_PROJECTS/cosmic-applet-githud")
-LOGO_PATH = ROOT_DIR / "resources" / "GitHUD_Logo.png"
+LOGO_PATH = ROOT_DIR / "resources" / "GitHUD_AppIcon.png"
 
 if not LOGO_PATH.exists():
-    raise FileNotFoundError(f"Logo not found at {LOGO_PATH}")
+    raise FileNotFoundError(f"Icon master not found at {LOGO_PATH}")
 
 logo = Image.open(LOGO_PATH).convert("RGBA")
 width, height = logo.size
-print(f"Loaded master GitHUD_Logo.png: {width}x{height}")
+print(f"Loaded master GitHUD_AppIcon.png: {width}x{height}")
 
 # 1. Clean emblem crop (420x420 centered on emblem x=512, y=470)
 # Emblem content sits at y: 306..634, x: 404..621.
@@ -108,4 +111,4 @@ sym_128.save(ROOT_DIR / "resources" / "com.system76.CosmicAppletGitHud-symbolic.
 sym_16 = symbolic_master.resize((16, 16), Image.Resampling.LANCZOS)
 sym_16.save(symbolic_dir / "com.system76.CosmicAppletGitHud-symbolic-16.png", "PNG")
 
-print("All icon assets generated strictly from resources/GitHUD_Logo.png.")
+print("All icon assets generated strictly from resources/GitHUD_AppIcon.png.")

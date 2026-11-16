@@ -75,6 +75,10 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
 
 ### 3.3 Single-Page Preferences (`src/ui/settings/`)
 - Managed through `libcosmic` with `multi-window` feature enabled.
+- A transparent GitHUD lockup sits above the About card:
+  `resources/GitHUD_Logo.png` (1024×570, exported from
+  `resources/GitHUD_Logo.svg`) is embedded in the binary and drawn 340px wide
+  with aspect-preserving height. No background plate.
 - One centered, scrollable card column (no navigation rail), fixed 454px
   minimum width, in this order:
   - `about`: About card (identity, links, support buttons) — first.
@@ -87,9 +91,14 @@ StatusNotifierItem              Top Layer Surface               XDG Toplevel Win
   backdrop targets, Cancel/Save).
 - Daemon initializes with `Settings::default().is_daemon(true).no_main_window(true)`:
   - No initial window pops up on application launch.
-- On demand, calls `cosmic::iced::window::open(...)` with `cosmic::iced::window::Position::Centered`.
+- On demand, opens a tracked transparent app window through
+  `cosmic::surface::action::app_window` (centered 680×720, min 500×360) so
+  libcosmic applies the system blur/corner settings. Reopening calls
+  `gain_focus` instead of creating another window.
 - Renders native COSMIC `header_bar()` with close button, drag handle, and window decorations.
 - Closing the window calls `cosmic::iced::window::close(id)`, dismisses the window, and leaves the background daemon, HUD overlay, and tray icons uninterrupted.
+- Brand/icon assets: `resources/GitHUD_Logo.svg` → `GitHUD_Logo.png` for the UI;
+  `resources/GitHUD_AppIcon.png` is the square master for `scripts/generate_icons.py`.
 
 ### 3.4 Unix Domain Socket IPC Router (`src/ipc.rs`)
 - Socket path: `$XDG_RUNTIME_DIR/cosmic-applet-git-hud.sock`.

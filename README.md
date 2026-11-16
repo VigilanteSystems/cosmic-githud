@@ -41,6 +41,19 @@ GitHUD operates on the foundational principles of **Calm Computing**: providing 
 
 ---
 
+## Brand Assets
+
+| Asset | Path | Use |
+|---|---|---|
+| Vector lockup | `resources/GitHUD_Logo.svg` | Transparent emblem + `GitHUD` wordmark; source for the raster export |
+| PNG lockup | `resources/GitHUD_Logo.png` | 1024×570 transparent export embedded in the app and used by this README |
+| Square icon master | `resources/GitHUD_AppIcon.png` | Square emblem/wordmark source for `scripts/generate_icons.py` (desktop/tray icons) |
+
+Documentation copies live under `images/` (`GitHUD_Logo.svg`, `GitHUD_Logo.png`,
+`GitHUD_Icon.png`).
+
+---
+
 ## Architecture Overview
 
 GitHUD runs as a background daemon decoupled from any specific panel wing, exposing standard desktop interfaces:
@@ -93,6 +106,7 @@ GitHUD runs as a background daemon decoupled from any specific panel wing, expos
   * Right-click menu: **Open GitHUD** (settings window) and **Quit**.
 * **Single-Page Settings Window**:
   * One centered, scrollable column of cards (no navigation rail): About, GitHUD Position, Repository Display Lifetime, Watched Repositories, Version.
+  * Transparent GitHUD lockup (emblem + wordmark, no backdrop) above the About card.
 * **Configurable Repository Colors, Backdrops & HUD Toggle**:
   * Per-repo commit/dot color from the built-in 64-swatch picker.
   * Per-repo backdrop tint and opacity via the same color picker; unset values fall back to the global tint/opacity.
@@ -111,7 +125,7 @@ GitHUD runs as a background daemon decoupled from any specific panel wing, expos
   * Selectable positions: `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`.
   * Applies to the desktop HUD overlay; safe margins (8px) avoid desktop borders.
 * **About, Support & Version**:
-  * About card with project links, support buttons (Buy Me a Coffee, Ko-fi, PayPal) and the author website.
+  * About card with the transparent GitHUD lockup above it, project links, support buttons (Buy Me a Coffee, Ko-fi, PayPal) and the author website.
   * Version card with the app version, the exact code version (`git describe`), and the Flatpak version when running in a sandbox.
 * **Zero Polling & Zero Idle CPU**:
   * Monitors `.git/refs/` and `.git/index` via inotify (`notify` crate).
