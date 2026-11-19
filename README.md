@@ -94,10 +94,11 @@ cosmic-applet-git-hud --quit
 ### Settings
 
 1. **About** — links and app information.
-2. **GitHUD Position** — choose one of nine screen anchors, bubble size (S/M/L), and optional shrink while fading.
-3. **Repository Display Lifetime** — Off, 1h, 6h, 12h, 24h, 48h, 7d, or a custom duration.
-4. **Watched Repositories** — add repositories and set per-repo color, backdrop, HUD visibility, or remove.
-5. **Version** — app version, code version, and Flatpak version when applicable.
+2. **GitHUD Position** — choose one of nine screen anchors.
+3. **Bubble Size** — Small/Medium/Large size preset for every bubble, plus optional shrink while fading.
+4. **Repository Display Lifetime** — Off, 1h, 6h, 12h, 24h, 48h, 7d, or a custom duration.
+5. **Watched Repositories** — add repositories and set per-repo color, backdrop, HUD visibility, or remove.
+6. **Version** — app version, code version, and Flatpak version when applicable.
 
 Click a repository color or backdrop swatch to open the picker (SV square, hue strip, hex field, palette, and opacity for backdrops).
 

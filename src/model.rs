@@ -53,13 +53,13 @@ impl BubbleSize {
         }
     }
 
-    /// Short label used by the settings buttons.
+    /// Label used by the settings buttons.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Small => "S",
-            Self::Medium => "M",
-            Self::Large => "L",
+            Self::Small => "Small",
+            Self::Medium => "Medium",
+            Self::Large => "Large",
         }
     }
 }
@@ -378,9 +378,9 @@ mod tests {
     #[test]
     fn bubble_size_presets_scale_sanity() {
         assert_eq!(BubbleSize::default(), BubbleSize::Medium);
-        assert_eq!(BubbleSize::Small.label(), "S");
-        assert_eq!(BubbleSize::Medium.label(), "M");
-        assert_eq!(BubbleSize::Large.label(), "L");
+        assert_eq!(BubbleSize::Small.label(), "Small");
+        assert_eq!(BubbleSize::Medium.label(), "Medium");
+        assert_eq!(BubbleSize::Large.label(), "Large");
         assert!((BubbleSize::Small.scale() - 0.8).abs() < 0.001);
         assert!((BubbleSize::Medium.scale() - 1.0).abs() < 0.001);
         assert!((BubbleSize::Large.scale() - 1.25).abs() < 0.001);

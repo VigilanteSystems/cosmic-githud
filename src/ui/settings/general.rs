@@ -128,7 +128,12 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     content = content.push(
         settings::section()
             .title("GitHUD Position")
-            .add(card_block(position_label, container(pos_grid).padding(4)))
+            .add(card_block(position_label, container(pos_grid).padding(4))),
+    );
+
+    content = content.push(
+        settings::section()
+            .title("Bubble Size")
             .add(card_block(
                 text("Bubble size:"),
                 container(size_row).padding(4),
@@ -216,7 +221,7 @@ mod tests {
     fn bubble_size_presets_are_s_m_l() {
         let presets = [BubbleSize::Small, BubbleSize::Medium, BubbleSize::Large];
         let labels: Vec<&str> = presets.iter().map(|size| size.label()).collect();
-        assert_eq!(labels, vec!["S", "M", "L"]);
+        assert_eq!(labels, vec!["Small", "Medium", "Large"]);
         let scales: Vec<f32> = presets.iter().map(|size| size.scale()).collect();
         assert!(scales[0] < scales[1]);
         assert!(scales[1] < scales[2]);
