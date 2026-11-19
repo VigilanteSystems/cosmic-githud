@@ -2,9 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{
-    button, checkbox, column, container, flex_row, row, settings, spin_button, text,
-};
+use cosmic::widget::{button, column, container, flex_row, row, settings, spin_button, text};
 use cosmic::Element;
 
 use crate::model::{split_ttl, BubbleSize, HudPosition};
@@ -119,11 +117,20 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         };
         size_chips.push(btn.padding([2, 6]).into());
     }
-    let size_row = flex_row(size_chips).spacing(4);
 
-    let shrink_checkbox = checkbox(app.config.bubble_age_shrink)
-        .on_toggle(Message::SetBubbleAgeShrink)
-        .size(18.0);
+    let shrink_active = app.config.bubble_age_shrink;
+    let shrink_btn = if shrink_active {
+        button::custom(text("Shrink").size(11))
+            .class(cosmic::theme::Button::Suggested)
+            .on_press(Message::SetBubbleAgeShrink(false))
+    } else {
+        button::custom(text("Shrink").size(11))
+            .class(cosmic::theme::Button::Standard)
+            .on_press(Message::SetBubbleAgeShrink(true))
+    };
+
+    size_chips.push(shrink_btn.padding([2, 6]).into());
+    let size_row = flex_row(size_chips).spacing(4);
 
     content = content.push(
         settings::section()
@@ -134,14 +141,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     content = content.push(
         settings::section()
             .title("Bubble Size")
-            .add(card_block(
-                text("Bubble size:"),
-                container(size_row).padding(4),
-            ))
-            .add(card_block(
-                text("Shrink while fading:"),
-                container(shrink_checkbox).padding(4),
-            )),
+            .add(container(size_row).padding(4)),
     );
 
     // --- Repository display lifetime --------------------------------------
