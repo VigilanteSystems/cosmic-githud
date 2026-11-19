@@ -14,16 +14,16 @@ use ksni::TrayMethods;
 use crate::ipc::{send_command, IpcCommand};
 use crate::ui::terminate_all_instances;
 
-static TRAY_ICON_128: &[u8] = include_bytes!(
-    "../resources/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.png"
-);
-static TRAY_ICON_16: &[u8] = include_bytes!(
-    "../resources/icons/hicolor/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic-16.png"
-);
+static TRAY_ICON_16: &[u8] =
+    include_bytes!("../resources/icons/transparent/16x16/com.system76.CosmicAppletGitHud.png");
+static TRAY_ICON_22: &[u8] =
+    include_bytes!("../resources/icons/transparent/22x22/com.system76.CosmicAppletGitHud.png");
 static TRAY_ICON_24: &[u8] =
-    include_bytes!("../resources/icons/hicolor/24x24/apps/com.system76.CosmicAppletGitHud.png");
+    include_bytes!("../resources/icons/transparent/24x24/com.system76.CosmicAppletGitHud.png");
 static TRAY_ICON_32: &[u8] =
-    include_bytes!("../resources/icons/hicolor/32x32/apps/com.system76.CosmicAppletGitHud.png");
+    include_bytes!("../resources/icons/transparent/32x32/com.system76.CosmicAppletGitHud.png");
+static TRAY_ICON_48: &[u8] =
+    include_bytes!("../resources/icons/transparent/48x48/com.system76.CosmicAppletGitHud.png");
 
 fn decode_png_to_ksni_icon(png_bytes: &[u8]) -> Option<ksni::Icon> {
     let img = image::load_from_memory(png_bytes).ok()?.into_rgba8();
@@ -48,7 +48,8 @@ impl ksni::Tray for GitHudTray {
     }
 
     fn icon_name(&self) -> String {
-        "com.system76.CosmicAppletGitHud-symbolic".into()
+        // Transparent emblem is delivered through `icon_pixmap`; no themed name.
+        String::new()
     }
 
     fn icon_theme_path(&self) -> String {
@@ -63,18 +64,17 @@ impl ksni::Tray for GitHudTray {
         static ICONS: OnceLock<Vec<ksni::Icon>> = OnceLock::new();
         ICONS
             .get_or_init(|| {
-                let mut icons = Vec::with_capacity(4);
-                if let Some(icon) = decode_png_to_ksni_icon(TRAY_ICON_16) {
-                    icons.push(icon);
-                }
-                if let Some(icon) = decode_png_to_ksni_icon(TRAY_ICON_24) {
-                    icons.push(icon);
-                }
-                if let Some(icon) = decode_png_to_ksni_icon(TRAY_ICON_32) {
-                    icons.push(icon);
-                }
-                if let Some(icon) = decode_png_to_ksni_icon(TRAY_ICON_128) {
-                    icons.push(icon);
+                let mut icons = Vec::with_capacity(5);
+                for bytes in [
+                    TRAY_ICON_16,
+                    TRAY_ICON_22,
+                    TRAY_ICON_24,
+                    TRAY_ICON_32,
+                    TRAY_ICON_48,
+                ] {
+                    if let Some(icon) = decode_png_to_ksni_icon(bytes) {
+                        icons.push(icon);
+                    }
                 }
                 icons
             })
