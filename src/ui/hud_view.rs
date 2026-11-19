@@ -468,9 +468,9 @@ mod tests {
 
     #[test]
     fn hud_surface_size_follows_preset_scale() {
-        assert_eq!(hud_surface_size(0.8), (336, 176));
         assert_eq!(hud_surface_size(1.0), (420, 220));
         assert_eq!(hud_surface_size(1.25), (525, 275));
+        assert_eq!(hud_surface_size(1.45), (609, 319));
     }
 
     #[test]

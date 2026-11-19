@@ -139,9 +139,12 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     );
 
     content = content.push(
-        settings::section()
-            .title("Bubble Size")
-            .add(container(size_row).padding(4)),
+        settings::section().title("Bubble Size").add(
+            container(size_row)
+                .width(cosmic::iced::Length::Fill)
+                .align_x(cosmic::iced::Alignment::Center)
+                .padding(4),
+        ),
     );
 
     // --- Repository display lifetime --------------------------------------

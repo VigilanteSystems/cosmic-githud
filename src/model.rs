@@ -47,9 +47,9 @@ impl BubbleSize {
     #[must_use]
     pub fn scale(self) -> f32 {
         match self {
-            Self::Small => 0.6,
-            Self::Medium => 0.8,
-            Self::Large => 1.0,
+            Self::Small => 1.0,
+            Self::Medium => 1.25,
+            Self::Large => 1.45,
         }
     }
 
@@ -381,9 +381,9 @@ mod tests {
         assert_eq!(BubbleSize::Small.label(), "Small");
         assert_eq!(BubbleSize::Medium.label(), "Medium");
         assert_eq!(BubbleSize::Large.label(), "Large");
-        assert!((BubbleSize::Small.scale() - 0.6).abs() < 0.001);
-        assert!((BubbleSize::Medium.scale() - 0.8).abs() < 0.001);
-        assert!((BubbleSize::Large.scale() - 1.0).abs() < 0.001);
+        assert!((BubbleSize::Small.scale() - 1.0).abs() < 0.001);
+        assert!((BubbleSize::Medium.scale() - 1.25).abs() < 0.001);
+        assert!((BubbleSize::Large.scale() - 1.45).abs() < 0.001);
     }
 
     #[test]
