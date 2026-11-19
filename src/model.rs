@@ -33,7 +33,42 @@ pub enum HudPosition {
     Center,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// Global HUD bubble size preset.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BubbleSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+impl BubbleSize {
+    /// Geometry multiplier applied to every HUD bubble.
+    #[must_use]
+    pub fn scale(self) -> f32 {
+        match self {
+            Self::Small => 0.8,
+            Self::Medium => 1.0,
+            Self::Large => 1.25,
+        }
+    }
+
+    /// Short label used by the settings buttons.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Small => "S",
+            Self::Medium => "M",
+            Self::Large => "L",
+        }
+    }
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GitHudConfig {
     pub repos: Vec<WatchedRepo>,
     /// Commits drawn on the desktop HUD. `0` is the derived default; Task 3
@@ -59,6 +94,29 @@ pub struct GitHudConfig {
     /// Global repo-row time-to-live on the HUD, in seconds. `None` = always show.
     #[serde(default)]
     pub hud_repo_ttl_secs: Option<u64>,
+    /// Global bubble size preset for all HUD bubbles.
+    #[serde(default)]
+    pub bubble_size: BubbleSize,
+    /// Shrink bubbles as they fade with age.
+    #[serde(default = "default_true")]
+    pub bubble_age_shrink: bool,
+}
+
+impl Default for GitHudConfig {
+    fn default() -> Self {
+        Self {
+            repos: Vec::new(),
+            max_commits_hud: 0,
+            position: HudPosition::default(),
+            color_commit_text: false,
+            hud_bubble_bg: false,
+            hud_bg_color: None,
+            hud_bg_opacity: None,
+            hud_repo_ttl_secs: None,
+            bubble_size: BubbleSize::default(),
+            bubble_age_shrink: true,
+        }
+    }
 }
 
 /// A named background preset: a tint plus a default opacity.
@@ -316,6 +374,17 @@ pub struct DagLayout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bubble_size_presets_scale_sanity() {
+        assert_eq!(BubbleSize::default(), BubbleSize::Medium);
+        assert_eq!(BubbleSize::Small.label(), "S");
+        assert_eq!(BubbleSize::Medium.label(), "M");
+        assert_eq!(BubbleSize::Large.label(), "L");
+        assert!((BubbleSize::Small.scale() - 0.8).abs() < 0.001);
+        assert!((BubbleSize::Medium.scale() - 1.0).abs() < 0.001);
+        assert!((BubbleSize::Large.scale() - 1.25).abs() < 0.001);
+    }
 
     #[test]
     fn swatch_grid_has_sixty_four_entries() {

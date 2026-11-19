@@ -55,6 +55,8 @@ mod tests {
         assert_eq!(cfg.position, HudPosition::TopRight);
         assert_eq!(cfg.hud_bg_opacity, None);
         assert_eq!(cfg.hud_repo_ttl_secs, None);
+        assert_eq!(cfg.bubble_size, crate::model::BubbleSize::Medium);
+        assert!(cfg.bubble_age_shrink);
         assert!(cfg.repos.is_empty());
     }
 
@@ -76,6 +78,8 @@ mod tests {
             hud_bg_color: Some("#14141e".to_string()),
             hud_bg_opacity: Some(0.72),
             hud_repo_ttl_secs: Some(86_400),
+            bubble_size: crate::model::BubbleSize::Large,
+            bubble_age_shrink: false,
         };
 
         let ron_str = ron::to_string(&original).expect("serialize");
@@ -91,5 +95,7 @@ mod tests {
         assert_eq!(deserialized.max_commits_hud, 8);
         assert_eq!(deserialized.hud_bg_opacity, None);
         assert_eq!(deserialized.hud_repo_ttl_secs, None);
+        assert_eq!(deserialized.bubble_size, crate::model::BubbleSize::Medium);
+        assert!(deserialized.bubble_age_shrink);
     }
 }

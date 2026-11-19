@@ -23,6 +23,7 @@ Activity should feel present when fresh and quiet when stale:
 
 - recent changes appear at full strength
 - older entries fade smoothly rather than disappearing abruptly
+- when shrink is enabled, older entries also scale down toward 0.80x on the same curve
 - when a display lifetime is configured, inactive entries retire after that period
 
 This keeps the HUD informative while limiting long-lived visual clutter.

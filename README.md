@@ -14,7 +14,8 @@ GitHUD watches selected repositories and shows recent commit activity in a click
 - **Agent-aware** — reads `Agent:` and `Co-authored-by:` trailers and shows an agent or author badge.
 - **Per-repository control** — color, backdrop tint, opacity, and HUD visibility.
 - **Display lifetime** — hide inactive repositories after a chosen duration, or keep them visible.
-- **Settings in one place** — position, lifetime, repositories, About, and version.
+- **Bubble size** — S/M/L size presets for every bubble, plus optional shrink while fading.
+- **Settings in one place** — position, size, lifetime, repositories, About, and version.
 - **Tray and CLI** — open settings, toggle the HUD, or quit from the status area or terminal.
 
 ## Screenshots
@@ -93,7 +94,7 @@ cosmic-applet-git-hud --quit
 ### Settings
 
 1. **About** — links and app information.
-2. **GitHUD Position** — choose one of nine screen anchors.
+2. **GitHUD Position** — choose one of nine screen anchors, bubble size (S/M/L), and optional shrink while fading.
 3. **Repository Display Lifetime** — Off, 1h, 6h, 12h, 24h, 48h, 7d, or a custom duration.
 4. **Watched Repositories** — add repositories and set per-repo color, backdrop, HUD visibility, or remove.
 5. **Version** — app version, code version, and Flatpak version when applicable.
@@ -126,6 +127,8 @@ Configuration is stored at:
     hud_bg_color: Some("#14141e"),
     hud_bg_opacity: Some(0.18),
     hud_repo_ttl_secs: Some(86400),
+    bubble_size: Medium,
+    bubble_age_shrink: true,
 )
 ```
 
@@ -142,12 +145,14 @@ Configuration is stored at:
 | `color_commit_text` | Tint bubble text with the repository color. |
 | `hud_bg_color`, `hud_bg_opacity` | Global backdrop tint and opacity fallback. |
 | `hud_repo_ttl_secs` | Hide a repository after this many idle seconds; `None` keeps it visible. |
+| `bubble_size` | `Small` (0.80x), `Medium` (1.00x), or `Large` (1.25x) geometry for all HUD bubbles. |
+| `bubble_age_shrink` | Shrink bubbles from full size to 0.80x as they fade with age; default `true`. |
 
 Legacy fields `hud_bubble_bg` and `git_client_cmd` may exist in older configs and are ignored.
 
 ## How it works
 
-GitHUD watches repository Git metadata for changes, reads recent commits, and updates the HUD, tray, and settings views from one running instance. It shows the latest commit per visible repository and fades or hides inactive rows based on age and display lifetime.
+GitHUD watches repository Git metadata for changes, reads recent commits, and updates the HUD, tray, and settings views from one running instance. It shows the latest commit per visible repository and fades, shrinks, or hides inactive rows based on age and display lifetime.
 
 ## Troubleshooting
 

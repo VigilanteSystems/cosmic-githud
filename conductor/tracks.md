@@ -166,3 +166,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [ ] **Track: Align psychology/UX doc with age-fade behavior**
   *Link: [./tracks/psychology_doc_age_fade_sync_20261116/](./tracks/psychology_doc_age_fade_sync_20261116/)*
+
+---
+
+- [ ] **Track: Bubble size scaling + age shrink**
+  *Link: [./tracks/bubble_size_scale_20261119/](./tracks/bubble_size_scale_20261119/)*

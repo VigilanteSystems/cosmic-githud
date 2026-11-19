@@ -1,0 +1,8 @@
+{
+  "track_id": "bubble_size_scale_20261119",
+  "type": "feature",
+  "status": "new",
+  "created_at": "2026-11-19T00:00:00Z",
+  "updated_at": "2026-11-19T00:00:00Z",
+  "description": "Add global S/M/L bubble size presets plus optional age-based shrink, with settings controls."
+}

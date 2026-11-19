@@ -27,7 +27,7 @@ CLI / tray actions ------------------- local control ----------------^
 ### Application and UI (`src/ui/`)
 
 - `mod.rs` holds application state, message handling, and surface/window lifecycle.
-- `hud_view.rs` renders HUD bubbles, resolves per-repo/global backdrops, computes age fade, and applies display-lifetime visibility.
+- `hud_view.rs` renders HUD bubbles, resolves per-repo/global backdrops, applies the global bubble size, computes age fade and age shrink, and applies display-lifetime visibility.
 - `settings/` implements the single-page settings window and modal color picker.
 - The HUD is a click-through layer-shell surface; the settings window is a normal app window opened on demand.
 
@@ -59,6 +59,8 @@ CLI / tray actions ------------------- local control ----------------^
 
 - **HUD content:** status dot, short hash, agent/author badge, truncated summary, and relative age per visible repository.
 - **Age fade:** recent activity is shown at full strength, then fades smoothly toward a floor; final visibility is bounded by display lifetime when set.
+- **Age shrink:** when enabled, bubbles scale from full size to 0.80x on the same curve as the age fade.
+- **Bubble size:** global S/M/L preset (0.80x/1.00x/1.25x) scales text, padding, radius, spacing, and layer-shell surface size.
 - **Backdrops:** always drawn; repo-specific tint/opacity take precedence over global fallback.
 - **Click-through:** the HUD does not capture pointer or keyboard input.
 - **Recency:** activity timing is based on stored wall-clock timestamps so lifetime behavior remains consistent across restarts.

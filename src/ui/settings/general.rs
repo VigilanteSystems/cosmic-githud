@@ -2,10 +2,12 @@
 
 #![forbid(unsafe_code)]
 
-use cosmic::widget::{button, column, container, flex_row, row, settings, spin_button, text};
+use cosmic::widget::{
+    button, checkbox, column, container, flex_row, row, settings, spin_button, text,
+};
 use cosmic::Element;
 
-use crate::model::{split_ttl, HudPosition};
+use crate::model::{split_ttl, BubbleSize, HudPosition};
 use crate::ui::{GitHudApp, Message};
 
 /// Repo-row TTL presets: label plus seconds (`None` = always show).
@@ -98,10 +100,43 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(4);
 
+    // --- Bubble size + age shrink -----------------------------------------
+    let current_size = app.config.bubble_size;
+    let mut size_chips: Vec<Element<'_, Message>> = Vec::new();
+    for size in [BubbleSize::Small, BubbleSize::Medium, BubbleSize::Large] {
+        let is_active = current_size == size;
+        let label = if is_active {
+            format!("● {}", size.label())
+        } else {
+            size.label().to_string()
+        };
+        let btn = if is_active {
+            button::custom(text(label).size(11)).class(cosmic::theme::Button::Suggested)
+        } else {
+            button::custom(text(label).size(11))
+                .class(cosmic::theme::Button::Standard)
+                .on_press(Message::SetBubbleSize(size))
+        };
+        size_chips.push(btn.padding([2, 6]).into());
+    }
+    let size_row = flex_row(size_chips).spacing(4);
+
+    let shrink_checkbox = checkbox(app.config.bubble_age_shrink)
+        .on_toggle(Message::SetBubbleAgeShrink)
+        .size(18.0);
+
     content = content.push(
         settings::section()
             .title("GitHUD Position")
-            .add(card_block(position_label, container(pos_grid).padding(4))),
+            .add(card_block(position_label, container(pos_grid).padding(4)))
+            .add(card_block(
+                text("Bubble size:"),
+                container(size_row).padding(4),
+            ))
+            .add(card_block(
+                text("Shrink while fading:"),
+                container(shrink_checkbox).padding(4),
+            )),
     );
 
     // --- Repository display lifetime --------------------------------------
@@ -176,6 +211,16 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bubble_size_presets_are_s_m_l() {
+        let presets = [BubbleSize::Small, BubbleSize::Medium, BubbleSize::Large];
+        let labels: Vec<&str> = presets.iter().map(|size| size.label()).collect();
+        assert_eq!(labels, vec!["S", "M", "L"]);
+        let scales: Vec<f32> = presets.iter().map(|size| size.scale()).collect();
+        assert!(scales[0] < scales[1]);
+        assert!(scales[1] < scales[2]);
+    }
 
     #[test]
     fn ttl_presets_start_with_off_and_increase() {

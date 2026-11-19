@@ -24,8 +24,8 @@ use crate::git_backend::watcher::RepoWatcher;
 use crate::git_backend::{spawn_repo_pipeline, RepoUpdate};
 use crate::ipc::{cleanup_settings_socket, cleanup_socket, spawn_ipc_listener, IpcCommand};
 use crate::model::{
-    color_to_hex, color_to_hsv, hsv_to_hex, parse_hex_color, split_ttl, unix_now, DagLayout,
-    GitHudConfig, HudPosition, WatchedRepo,
+    color_to_hex, color_to_hsv, hsv_to_hex, parse_hex_color, split_ttl, unix_now, BubbleSize,
+    DagLayout, GitHudConfig, HudPosition, WatchedRepo,
 };
 
 pub mod graph_canvas;
@@ -104,6 +104,8 @@ pub enum Message {
     AddRepo(PathBuf),
     RemoveRepo(usize),
     SetHudPosition(HudPosition),
+    SetBubbleSize(BubbleSize),
+    SetBubbleAgeShrink(bool),
     SetRepoColor(usize, Option<String>),
     SetRepoTtl(Option<u64>),
     SetTtlHours(u64),
@@ -240,6 +242,7 @@ pub fn create_hud_surface_task() -> Task<Message> {
             let id = Id::unique();
             state.hud_surface_id = Some(id);
             let (anchor, margin) = position_to_layer_settings(state.config.position);
+            let (width, height) = hud_view::hud_surface_size(state.config.bubble_size.scale());
             SctkLayerSurfaceSettings {
                 id,
                 layer: Layer::Top,
@@ -248,7 +251,7 @@ pub fn create_hud_surface_task() -> Task<Message> {
                 anchor,
                 namespace: "git-hud".to_string(),
                 margin,
-                size: Some((Some(420), Some(220))),
+                size: Some((Some(width), Some(height))),
                 ..Default::default()
             }
         },
@@ -270,6 +273,18 @@ impl GitHudApp {
         self.repos_data
             .values()
             .any(|layout| layout.has_uncommitted_changes)
+    }
+
+    /// Destroy and recreate the layer-shell HUD surface.
+    fn recreate_hud_surface(&mut self) -> Task<Message> {
+        if let Some(old_id) = self.hud_surface_id.take() {
+            let destroy_task =
+                cosmic::task::message(cosmic::Action::Surface(destroy_layer_shell(old_id)));
+            let create_task = create_hud_surface_task();
+            cosmic::task::batch([destroy_task, create_task])
+        } else {
+            Task::none()
+        }
     }
 
     /// Open or focus the floating centered settings window.
@@ -558,12 +573,16 @@ impl cosmic::Application for GitHudApp {
             Message::SetHudPosition(pos) => {
                 self.config.position = pos;
                 let _ = save_config(&self.config);
-                if let Some(old_id) = self.hud_surface_id.take() {
-                    let destroy_task =
-                        cosmic::task::message(cosmic::Action::Surface(destroy_layer_shell(old_id)));
-                    let create_task = create_hud_surface_task();
-                    return cosmic::task::batch([destroy_task, create_task]);
-                }
+                return self.recreate_hud_surface();
+            }
+            Message::SetBubbleSize(size) => {
+                self.config.bubble_size = size;
+                let _ = save_config(&self.config);
+                return self.recreate_hud_surface();
+            }
+            Message::SetBubbleAgeShrink(enabled) => {
+                self.config.bubble_age_shrink = enabled;
+                let _ = save_config(&self.config);
             }
             Message::SetRepoColor(idx, color) => {
                 if let Some(repo) = self.config.repos.get_mut(idx) {
@@ -761,16 +780,11 @@ impl cosmic::Application for GitHudApp {
                 }
                 IpcCommand::ReloadConfig => {
                     let new_config = load_config();
-                    if new_config.position != self.config.position {
-                        self.config = new_config;
-                        if let Some(old_id) = self.hud_surface_id.take() {
-                            let destroy_task = cosmic::task::message(cosmic::Action::Surface(
-                                destroy_layer_shell(old_id),
-                            ));
-                            return cosmic::task::batch([destroy_task, create_hud_surface_task()]);
-                        }
-                    } else {
-                        self.config = new_config;
+                    let surface_changed = new_config.position != self.config.position
+                        || new_config.bubble_size != self.config.bubble_size;
+                    self.config = new_config;
+                    if surface_changed {
+                        return self.recreate_hud_surface();
                     }
                 }
                 IpcCommand::Quit => {

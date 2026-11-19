@@ -21,10 +21,21 @@ pub const IDLE_DIM_DURATION: Duration = Duration::from_secs(30 * 60);
 
 /// Opacity floor for a bubble that has finished fading.
 pub const AGE_FLOOR: f32 = 0.32;
+/// Size floor for a bubble that has finished fading while shrink is enabled.
+pub const AGE_SHRINK_FLOOR: f32 = 0.8;
 /// Seconds a bubble stays at full strength after activity.
 pub const AGE_FRESH_SECS: u64 = 10;
 /// Fade length when no repository TTL is set.
 pub const AGE_DEFAULT_HORIZON: u64 = 30 * 60;
+/// Base layer-shell surface size in logical pixels.
+pub const HUD_BASE_SURFACE_WIDTH: f32 = 420.0;
+pub const HUD_BASE_SURFACE_HEIGHT: f32 = 220.0;
+
+/// Fade horizon for a repository TTL, clamped to 60 seconds through 30 minutes.
+fn age_horizon(ttl: Option<u64>) -> u64 {
+    ttl.unwrap_or(AGE_DEFAULT_HORIZON)
+        .clamp(60, AGE_DEFAULT_HORIZON)
+}
 
 /// Strength of a bubble from its age.
 ///
@@ -33,9 +44,7 @@ pub const AGE_DEFAULT_HORIZON: u64 = 30 * 60;
 /// 60 seconds through 30 minutes. Unset TTL uses 30 minutes.
 #[must_use]
 pub fn bubble_age_opacity(elapsed_secs: u64, ttl: Option<u64>) -> f32 {
-    let horizon = ttl
-        .unwrap_or(AGE_DEFAULT_HORIZON)
-        .clamp(60, AGE_DEFAULT_HORIZON);
+    let horizon = age_horizon(ttl);
     if elapsed_secs <= AGE_FRESH_SECS {
         return 1.0;
     }
@@ -45,6 +54,43 @@ pub fn bubble_age_opacity(elapsed_secs: u64, ttl: Option<u64>) -> f32 {
     let t = (elapsed_secs - AGE_FRESH_SECS) as f32 / (horizon - AGE_FRESH_SECS) as f32;
     let s = t * t * (3.0 - 2.0 * t);
     1.0 + (AGE_FLOOR - 1.0) * s
+}
+
+/// Size factor for a bubble from its age.
+///
+/// Full size for the first 10 seconds, then a smoothstep down to
+/// [`AGE_SHRINK_FLOOR`] on the same horizon as [`bubble_age_opacity`].
+#[must_use]
+pub fn bubble_age_scale(elapsed_secs: u64, ttl: Option<u64>) -> f32 {
+    let horizon = age_horizon(ttl);
+    if elapsed_secs <= AGE_FRESH_SECS {
+        return 1.0;
+    }
+    if elapsed_secs >= horizon {
+        return AGE_SHRINK_FLOOR;
+    }
+    let t = (elapsed_secs - AGE_FRESH_SECS) as f32 / (horizon - AGE_FRESH_SECS) as f32;
+    let s = t * t * (3.0 - 2.0 * t);
+    1.0 + (AGE_SHRINK_FLOOR - 1.0) * s
+}
+
+/// Layer-shell surface size for a bubble-size multiplier.
+#[must_use]
+pub fn hud_surface_size(scale: f32) -> (u32, u32) {
+    (
+        (HUD_BASE_SURFACE_WIDTH * scale).round() as u32,
+        (HUD_BASE_SURFACE_HEIGHT * scale).round() as u32,
+    )
+}
+
+/// Scale a geometry value, keeping it at least `1.0`.
+fn scaled(base: f32, scale: f32) -> f32 {
+    (base * scale).max(1.0)
+}
+
+/// Scale a text point size, clamped to a sane range.
+fn scaled_text_size(base: f32, scale: f32) -> u16 {
+    (base * scale).round().clamp(1.0, 48.0) as u16
 }
 
 /// Calculate the render opacity and bubble state for a repository based on last activity.
@@ -217,7 +263,12 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
         ),
     };
 
-    let mut hud_column = column![].spacing(6).padding(4).align_x(horiz_align);
+    let user_scale = app.config.bubble_size.scale();
+    let (surface_width, surface_height) = hud_surface_size(user_scale);
+    let mut hud_column = column![]
+        .spacing(scaled(6.0, user_scale))
+        .padding(scaled(4.0, user_scale))
+        .align_x(horiz_align);
     let mut any_visible = false;
     let ttl = app.config.hud_repo_ttl_secs;
 
@@ -233,6 +284,12 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
 
         any_visible = true;
         let (age, is_fresh, elapsed) = calculate_bubble_metrics(last_active, now_unix, ttl);
+        let age_scale = if app.config.bubble_age_shrink {
+            bubble_age_scale(elapsed, ttl)
+        } else {
+            1.0
+        };
+        let scale = user_scale * age_scale;
 
         let layout = app.repos_data.get(&repo.path);
         let is_dirty = layout.is_some_and(|l| l.has_uncommitted_changes);
@@ -281,7 +338,9 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     c.a *= age;
                     c
                 };
-                let dot_widget = text(status_dot).size(11).class(dot_ink);
+                let dot_widget = text(status_dot)
+                    .size(scaled_text_size(11.0, scale))
+                    .class(dot_ink);
 
                 let recency_str = if commit.timestamp > 0 {
                     let commit_age = now_unix.saturating_sub(commit.timestamp) as u64;
@@ -292,12 +351,20 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
 
                 let bubble_content = row![
                     dot_widget,
-                    text(short_hash).size(10).class(ink),
-                    text(agent_str).size(11).class(ink),
-                    text(summary_clean).size(11).class(ink),
-                    text(recency_str).size(10).class(ink),
+                    text(short_hash)
+                        .size(scaled_text_size(10.0, scale))
+                        .class(ink),
+                    text(agent_str)
+                        .size(scaled_text_size(11.0, scale))
+                        .class(ink),
+                    text(summary_clean)
+                        .size(scaled_text_size(11.0, scale))
+                        .class(ink),
+                    text(recency_str)
+                        .size(scaled_text_size(10.0, scale))
+                        .class(ink),
                 ]
-                .spacing(6);
+                .spacing(scaled(6.0, scale));
 
                 // Per-repo tint and opacity, then scaled by age so the
                 // bubble backdrop itself fades. The layer-shell surface
@@ -313,14 +380,18 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     let border_color = cosmic::iced::Color::from_rgba(1.0, 1.0, 1.0, 0.08 * age);
 
                     container(bubble_content)
-                        .padding(if is_fresh { [6, 10] } else { [4, 8] })
+                        .padding(if is_fresh {
+                            [scaled(6.0, scale), scaled(10.0, scale)]
+                        } else {
+                            [scaled(4.0, scale), scaled(8.0, scale)]
+                        })
                         .class(cosmic::theme::Container::custom(move |_| {
                             cosmic::iced::widget::container::Style {
                                 background: Some(cosmic::iced::Background::Color(bg_color)),
                                 border: cosmic::iced::Border {
-                                    radius: 8.0.into(),
+                                    radius: scaled(8.0, scale).into(),
                                     color: border_color,
-                                    width: 1.0,
+                                    width: scaled(1.0, scale),
                                 },
                                 ..Default::default()
                             }
@@ -338,8 +409,8 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
 
     container(hud_column)
         .class(cosmic::theme::Container::Transparent)
-        .width(Length::Fixed(420.0))
-        .height(Length::Fixed(220.0))
+        .width(Length::Fixed(surface_width as f32))
+        .height(Length::Fixed(surface_height as f32))
         .align_x(horiz_align)
         .align_y(vert_align)
         .into()
@@ -375,6 +446,39 @@ mod tests {
         // smoothstep(0.5) = 0.5, so the midpoint is halfway to the floor.
         let expected = 1.0 + (AGE_FLOOR - 1.0) * 0.5;
         assert!((opacity - expected).abs() < 0.02);
+    }
+
+    #[test]
+    fn age_shrink_tracks_the_opacity_curve_shape() {
+        assert_eq!(bubble_age_scale(5, None), 1.0);
+        let elapsed = AGE_FRESH_SECS + (AGE_DEFAULT_HORIZON - AGE_FRESH_SECS) / 2;
+        let scale = bubble_age_scale(elapsed, None);
+        assert!(scale < 1.0);
+        assert!(scale > AGE_SHRINK_FLOOR);
+        let expected = 1.0 + (AGE_SHRINK_FLOOR - 1.0) * 0.5;
+        assert!((scale - expected).abs() < 0.01);
+        assert!((bubble_age_scale(AGE_DEFAULT_HORIZON, None) - AGE_SHRINK_FLOOR).abs() < 0.001);
+    }
+
+    #[test]
+    fn age_shrink_honors_ttl_clamp() {
+        assert_eq!(bubble_age_scale(10, Some(120)), 1.0);
+        assert!((bubble_age_scale(120, Some(120)) - AGE_SHRINK_FLOOR).abs() < 0.001);
+    }
+
+    #[test]
+    fn hud_surface_size_follows_preset_scale() {
+        assert_eq!(hud_surface_size(0.8), (336, 176));
+        assert_eq!(hud_surface_size(1.0), (420, 220));
+        assert_eq!(hud_surface_size(1.25), (525, 275));
+    }
+
+    #[test]
+    fn scaled_geometry_stays_visible_and_sane() {
+        assert_eq!(scaled(0.0, 1.0), 1.0);
+        assert!((scaled(8.0, 0.8) - 6.4).abs() < 0.001);
+        assert_eq!(scaled_text_size(11.0, 0.5), 6);
+        assert_eq!(scaled_text_size(11.0, 10.0), 48);
     }
 
     #[test]
