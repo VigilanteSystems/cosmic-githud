@@ -169,5 +169,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Bubble size scaling + age shrink**
+- [x] **Track: Bubble size scaling + age shrink**
   *Link: [./tracks/bubble_size_scale_20261119/](./tracks/bubble_size_scale_20261119/)*
