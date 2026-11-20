@@ -330,7 +330,7 @@ fn settings_window_shell(app: &GitHudApp) -> Element<'_, Message> {
         .is_some_and(|id| Some(id) == app.settings_window_id);
 
     let header = cosmic::widget::header_bar()
-        .title("GitHUD")
+        .title("Cosmic GitHUD")
         .on_close(Message::CloseSettings)
         .focused(focused);
 

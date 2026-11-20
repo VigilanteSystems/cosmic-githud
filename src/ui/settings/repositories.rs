@@ -30,7 +30,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     content = content.push(about::about_card(app));
     content = content.push(general::page(app));
 
-    let mut repo_section = settings::section().title("Watched Repositories");
+    let mut repo_section = settings::section().title("Watchlist");
 
     if app.config.repos.is_empty() {
         repo_section = repo_section.add(settings::item(

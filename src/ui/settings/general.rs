@@ -147,34 +147,14 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
     size_chips.push(repo_name_btn.padding([2, 6]).into());
     let size_row = flex_row(size_chips).spacing(4);
 
-    let autostart_active = app.autostart_enabled;
-    let autostart_btn = if autostart_active {
-        button::custom(text("● Auto-start on login").size(11))
-            .class(cosmic::theme::Button::Suggested)
-            .on_press(Message::ToggleAutostart(false))
-    } else {
-        button::custom(text("Auto-start on login").size(11))
-            .class(cosmic::theme::Button::Standard)
-            .on_press(Message::ToggleAutostart(true))
-    };
-    let autostart_row = container(autostart_btn.padding([2, 8]))
-        .width(cosmic::iced::Length::Fill)
-        .align_x(cosmic::iced::Alignment::Center);
-
-    let position_block = column![
-        card_block(position_label, container(pos_grid).padding(4)),
-        autostart_row,
-    ]
-    .spacing(12);
-
     content = content.push(
         settings::section()
-            .title("GitHUD Position")
-            .add(position_block),
+            .title("Position")
+            .add(card_block(position_label, container(pos_grid).padding(4))),
     );
 
     content = content.push(
-        settings::section().title("Bubble Size").add(
+        settings::section().title("Bubbles").add(
             container(size_row)
                 .width(cosmic::iced::Length::Fill)
                 .align_x(cosmic::iced::Alignment::Center)
@@ -239,14 +219,10 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         .spacing(8)
         .align_x(cosmic::iced::Alignment::Center);
 
-    content = content.push(
-        settings::section()
-            .title("Repository Display Lifetime")
-            .add(card_block(
-                text("Hide repository lines after inactivity:"),
-                ttl_control,
-            )),
-    );
+    content = content.push(settings::section().title("Lifetime").add(card_block(
+        text("Hide repository lines after inactivity:"),
+        ttl_control,
+    )));
 
     content.into()
 }

@@ -121,7 +121,7 @@ pub fn version_card() -> Element<'static, Message> {
 }
 
 /// About card (top of the settings page).
-pub fn about_card(_app: &GitHudApp) -> Element<'_, Message> {
+pub fn about_card(app: &GitHudApp) -> Element<'_, Message> {
     let headline =
         cosmic::widget::text::heading("Calm peripheral Git activity monitor for COSMIC Desktop.")
             .width(cosmic::iced::Length::Fill)
@@ -155,7 +155,20 @@ pub fn about_card(_app: &GitHudApp) -> Element<'_, Message> {
     .width(cosmic::iced::Length::Fill)
     .align_x(cosmic::iced::Alignment::Center);
 
-    let about = settings::section().add(content);
+    let autostart_btn = if app.autostart_enabled {
+        button::custom(text("● Enabled").size(11))
+            .class(cosmic::theme::Button::Suggested)
+            .on_press(Message::ToggleAutostart(false))
+    } else {
+        button::custom(text("Disabled").size(11))
+            .class(cosmic::theme::Button::Standard)
+            .on_press(Message::ToggleAutostart(true))
+    };
+
+    let about = settings::section().add(content).add(settings::item(
+        "Auto-start on login",
+        autostart_btn.padding([2, 8]),
+    ));
     about.into()
 }
 
