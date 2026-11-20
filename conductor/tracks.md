@@ -171,3 +171,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Bubble size scaling + age shrink**
   *Link: [./tracks/bubble_size_scale_20261119/](./tracks/bubble_size_scale_20261119/)*
+
+---
+
+- [ ] **Track: Cosmic GitHUD v0.1.8 Features & Enhancements**
+  *Link: [./tracks/v018_features_20261120/](./tracks/v018_features_20261120/)*
