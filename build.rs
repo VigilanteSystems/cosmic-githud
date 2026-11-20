@@ -6,7 +6,7 @@ fn main() {
     println!("cargo:rerun-if-changed=.git/refs/tags");
 
     let code_version = Command::new("git")
-        .args(["describe", "--tags", "--always", "--dirty"])
+        .args(["describe", "--tags", "--always", "--dirty", "--long"])
         .output()
         .ok()
         .filter(|output| output.status.success())
