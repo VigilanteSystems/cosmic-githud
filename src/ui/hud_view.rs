@@ -39,11 +39,15 @@ fn age_horizon(ttl: Option<u64>) -> u64 {
 
 /// Strength of a bubble from its age.
 ///
-/// Full for the first 10 seconds, then a smoothstep down to [`AGE_FLOOR`].
-/// The fade finishes at the repository TTL when one is set, clamped to
-/// 60 seconds through 30 minutes. Unset TTL uses 30 minutes.
+/// When no repository TTL is set (`None`, timer Off), bubbles stay at full
+/// opacity (`1.0`). When a TTL is set, bubbles stay full for the first 10
+/// seconds, then smoothstep down to [`AGE_FLOOR`] over the horizon clamped to
+/// 60 seconds through 30 minutes.
 #[must_use]
 pub fn bubble_age_opacity(elapsed_secs: u64, ttl: Option<u64>) -> f32 {
+    if ttl.is_none() {
+        return 1.0;
+    }
     let horizon = age_horizon(ttl);
     if elapsed_secs <= AGE_FRESH_SECS {
         return 1.0;
@@ -439,10 +443,20 @@ mod tests {
     }
 
     #[test]
-    fn dimmed_opacity_after_thirty_minutes() {
+    fn full_opacity_when_ttl_is_off() {
         let now = 1_700_000_000i64;
         let past = now - 31 * 60;
         let (opacity, is_fresh, _) = calculate_bubble_metrics(Some(past), now, None);
+        assert_eq!(opacity, 1.0);
+        assert!(!is_fresh);
+    }
+
+    #[test]
+    fn dimmed_opacity_after_thirty_minutes() {
+        let now = 1_700_000_000i64;
+        let past = now - 31 * 60;
+        let (opacity, is_fresh, _) =
+            calculate_bubble_metrics(Some(past), now, Some(AGE_DEFAULT_HORIZON));
         assert!((opacity - AGE_FLOOR).abs() < 0.001);
         assert!(!is_fresh);
     }
@@ -450,7 +464,7 @@ mod tests {
     #[test]
     fn midpoint_fade_is_between_full_and_floor() {
         let elapsed = AGE_FRESH_SECS + (AGE_DEFAULT_HORIZON - AGE_FRESH_SECS) / 2;
-        let opacity = bubble_age_opacity(elapsed, None);
+        let opacity = bubble_age_opacity(elapsed, Some(AGE_DEFAULT_HORIZON));
         assert!(opacity < 1.0);
         assert!(opacity > AGE_FLOOR);
         // smoothstep(0.5) = 0.5, so the midpoint is halfway to the floor.
