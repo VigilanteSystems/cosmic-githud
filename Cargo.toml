@@ -3,6 +3,7 @@ name = "cosmic-applet-git-hud"
 version = "0.1.8"
 edition = "2021"
 description = "Event-driven Git DAG visualizer for the COSMIC panel and a click-through desktop HUD"
+license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
