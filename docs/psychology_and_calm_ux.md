@@ -21,10 +21,10 @@ The goal is to answer “is something happening, and what changed recently?” w
 
 Activity should feel present when fresh and quiet when stale:
 
-- recent changes appear at full strength
-- older entries fade smoothly rather than disappearing abruptly
+- recent changes appear at full strength during fresh activity (initial 10 seconds)
+- older entries fade smoothly via a smoothstep transition toward a calm resting floor (0.32 opacity) over a 30-minute horizon (or custom TTL)
 - when shrink is enabled, older entries also scale down toward 0.80x on the same curve
-- when a display lifetime is configured, inactive entries retire after that period
+- when a display lifetime (TTL) is configured, inactive entries retire completely after that period
 
 This keeps the HUD informative while limiting long-lived visual clutter.
 

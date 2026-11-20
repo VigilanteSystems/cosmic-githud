@@ -10,12 +10,12 @@
 ## Phases
 
 ### Phase 1 — Confirm and remove
-- [ ] Task: Prove `graph_canvas`/popup paths are unused; remove module, exports, and `popup_id` plumbing safely. <!-- skills: rust-engineer, code-simplification -->
-- [ ] Task: Clean up any now-unused imports/types/messages. <!-- skills: rust-engineer -->
+- [x] Task: Prove `graph_canvas`/popup paths are unused; remove module, exports, and `popup_id` plumbing safely. <!-- skills: rust-engineer, code-simplification -->
+- [x] Task: Clean up any now-unused imports/types/messages. <!-- skills: rust-engineer -->
 
 ### Phase 2 — Verification
-- [ ] Task: Run fmt/test/clippy; smoke-check HUD and settings launch. <!-- skills: test-driven-development -->
-- [ ] Task: Conductor - User Manual Verification (HUD bubbles, settings window, tray actions unchanged).
+- [x] Task: Run fmt/test/clippy; smoke-check HUD and settings launch. <!-- skills: test-driven-development -->
+- [x] Task: Conductor - User Manual Verification (HUD bubbles, settings window, tray actions unchanged).
 
 ## Verification
 

@@ -28,7 +28,6 @@ use crate::model::{
     DagLayout, GitHudConfig, HudPosition, WatchedRepo,
 };
 
-pub mod graph_canvas;
 pub mod hud_view;
 pub mod settings;
 

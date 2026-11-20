@@ -159,12 +159,12 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Remove unused popup/graph canvas code**
+- [x] **Track: Remove unused popup/graph canvas code**
   *Link: [./tracks/remove_unused_popup_canvas_20261116/](./tracks/remove_unused_popup_canvas_20261116/)*
 
 ---
 
-- [ ] **Track: Align psychology/UX doc with age-fade behavior**
+- [x] **Track: Align psychology/UX doc with age-fade behavior**
   *Link: [./tracks/psychology_doc_age_fade_sync_20261116/](./tracks/psychology_doc_age_fade_sync_20261116/)*
 
 ---
