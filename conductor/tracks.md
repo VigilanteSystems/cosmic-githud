@@ -176,3 +176,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 - [x] **Track: Cosmic GitHUD v0.1.8 Features & Enhancements**
   *Link: [./tracks/v018_features_20261120/](./tracks/v018_features_20261120/)*
+
+---
+
+- [ ] **Track: Release Announcement v0.1.8 (GitHub, Flathub, System76/COSMIC, X, YouTube)**
+  *Link: [./tracks/release_announce_20261121/](./tracks/release_announce_20261121/)*
