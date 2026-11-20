@@ -57,6 +57,7 @@ mod tests {
         assert_eq!(cfg.hud_repo_ttl_secs, None);
         assert_eq!(cfg.bubble_size, crate::model::BubbleSize::Medium);
         assert!(cfg.bubble_age_shrink);
+        assert!(!cfg.hud_show_repo_name);
         assert!(cfg.repos.is_empty());
     }
 
@@ -80,6 +81,7 @@ mod tests {
             hud_repo_ttl_secs: Some(86_400),
             bubble_size: crate::model::BubbleSize::Large,
             bubble_age_shrink: false,
+            hud_show_repo_name: true,
         };
 
         let ron_str = ron::to_string(&original).expect("serialize");
@@ -97,5 +99,6 @@ mod tests {
         assert_eq!(deserialized.hud_repo_ttl_secs, None);
         assert_eq!(deserialized.bubble_size, crate::model::BubbleSize::Medium);
         assert!(deserialized.bubble_age_shrink);
+        assert!(!deserialized.hud_show_repo_name);
     }
 }

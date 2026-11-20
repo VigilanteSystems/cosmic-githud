@@ -187,7 +187,7 @@ AUTOSTART_DIR="${HOME}/.config/autostart"
 if [[ -d "${AUTOSTART_DIR}" ]]; then
     cat <<EOF > "${AUTOSTART_DIR}/cosmic-applet-git-hud.desktop"
 [Desktop Entry]
-Name=GitHUD
+Name=Cosmic GitHUD
 GenericName=Git Activity Monitor
 Comment=Ambient Git activity monitor for COSMIC Desktop HUD and Status Area
 Exec=cosmic-applet-git-hud --daemon

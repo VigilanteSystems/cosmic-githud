@@ -100,6 +100,9 @@ pub struct GitHudConfig {
     /// Shrink bubbles as they fade with age.
     #[serde(default = "default_true")]
     pub bubble_age_shrink: bool,
+    /// Whether to display the repository name instead of the commit message in HUD bubbles.
+    #[serde(default)]
+    pub hud_show_repo_name: bool,
 }
 
 impl Default for GitHudConfig {
@@ -115,6 +118,7 @@ impl Default for GitHudConfig {
             hud_repo_ttl_secs: None,
             bubble_size: BubbleSize::default(),
             bubble_age_shrink: true,
+            hud_show_repo_name: false,
         }
     }
 }

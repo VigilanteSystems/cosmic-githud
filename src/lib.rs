@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod autostart;
 pub mod config;
 pub mod git_backend;
 pub mod ipc;

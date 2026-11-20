@@ -86,6 +86,7 @@ pub struct GitHudApp {
     pub watchers: Vec<RepoWatcher>,
     pub update_tx: tokio::sync::mpsc::Sender<RepoUpdate>,
     pub active_color_target: Option<ColorTarget>,
+    pub autostart_enabled: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -105,6 +106,8 @@ pub enum Message {
     SetHudPosition(HudPosition),
     SetBubbleSize(BubbleSize),
     SetBubbleAgeShrink(bool),
+    SetHudShowRepoName(bool),
+    ToggleAutostart(bool),
     SetRepoColor(usize, Option<String>),
     SetRepoTtl(Option<u64>),
     SetTtlHours(u64),
@@ -396,6 +399,7 @@ impl cosmic::Application for GitHudApp {
             watchers: Vec::new(),
             update_tx: update_tx.clone(),
             active_color_target: None,
+            autostart_enabled: crate::autostart::is_autostart_enabled(),
         };
 
         // Spawn Freedesktop StatusNotifierItem (SNI) tray on D-Bus
@@ -582,6 +586,14 @@ impl cosmic::Application for GitHudApp {
             Message::SetBubbleAgeShrink(enabled) => {
                 self.config.bubble_age_shrink = enabled;
                 let _ = save_config(&self.config);
+            }
+            Message::SetHudShowRepoName(enabled) => {
+                self.config.hud_show_repo_name = enabled;
+                let _ = save_config(&self.config);
+            }
+            Message::ToggleAutostart(enabled) => {
+                let _ = crate::autostart::set_autostart_enabled(enabled);
+                self.autostart_enabled = crate::autostart::is_autostart_enabled();
             }
             Message::SetRepoColor(idx, color) => {
                 if let Some(repo) = self.config.repos.get_mut(idx) {

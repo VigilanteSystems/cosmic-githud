@@ -11,6 +11,9 @@ use crate::ui::{GitHudApp, Message};
 /// Repo-row TTL presets: label plus seconds (`None` = always show).
 pub const TTL_PRESETS: &[(&str, Option<u64>)] = &[
     ("Off", None),
+    ("5min", Some(5 * 60)),
+    ("15min", Some(15 * 60)),
+    ("30min", Some(30 * 60)),
     ("1h", Some(3_600)),
     ("6h", Some(6 * 3_600)),
     ("12h", Some(12 * 3_600)),
@@ -129,13 +132,45 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
             .on_press(Message::SetBubbleAgeShrink(true))
     };
 
+    let show_repo_active = app.config.hud_show_repo_name;
+    let repo_name_btn = if show_repo_active {
+        button::custom(text("Repo Name").size(11))
+            .class(cosmic::theme::Button::Suggested)
+            .on_press(Message::SetHudShowRepoName(false))
+    } else {
+        button::custom(text("Repo Name").size(11))
+            .class(cosmic::theme::Button::Standard)
+            .on_press(Message::SetHudShowRepoName(true))
+    };
+
     size_chips.push(shrink_btn.padding([2, 6]).into());
+    size_chips.push(repo_name_btn.padding([2, 6]).into());
     let size_row = flex_row(size_chips).spacing(4);
+
+    let autostart_active = app.autostart_enabled;
+    let autostart_btn = if autostart_active {
+        button::custom(text("● Auto-start on login").size(11))
+            .class(cosmic::theme::Button::Suggested)
+            .on_press(Message::ToggleAutostart(false))
+    } else {
+        button::custom(text("Auto-start on login").size(11))
+            .class(cosmic::theme::Button::Standard)
+            .on_press(Message::ToggleAutostart(true))
+    };
+    let autostart_row = container(autostart_btn.padding([2, 8]))
+        .width(cosmic::iced::Length::Fill)
+        .align_x(cosmic::iced::Alignment::Center);
+
+    let position_block = column![
+        card_block(position_label, container(pos_grid).padding(4)),
+        autostart_row,
+    ]
+    .spacing(12);
 
     content = content.push(
         settings::section()
             .title("GitHUD Position")
-            .add(card_block(position_label, container(pos_grid).padding(4))),
+            .add(position_block),
     );
 
     content = content.push(

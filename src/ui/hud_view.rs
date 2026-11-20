@@ -319,11 +319,21 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     .map(|b| format!("[{b}]"))
                     .unwrap_or_else(|| "[Dev]".to_string());
 
-                let mut summary_clean = commit.summary.clone();
-                if summary_clean.len() > 36 {
-                    summary_clean.truncate(33);
-                    summary_clean.push_str("...");
-                }
+                let bubble_text = if app.config.hud_show_repo_name {
+                    let mut name = repo.name.clone();
+                    if name.len() > 36 {
+                        name.truncate(33);
+                        name.push_str("...");
+                    }
+                    name
+                } else {
+                    let mut summary_clean = commit.summary.clone();
+                    if summary_clean.len() > 36 {
+                        summary_clean.truncate(33);
+                        summary_clean.push_str("...");
+                    }
+                    summary_clean
+                };
 
                 let mut ink = if app.config.color_commit_text {
                     repo_color
@@ -357,7 +367,7 @@ pub fn view_hud(app: &GitHudApp) -> Element<'_, Message> {
                     text(agent_str)
                         .size(scaled_text_size(11.0, scale))
                         .class(ink),
-                    text(summary_clean)
+                    text(bubble_text)
                         .size(scaled_text_size(11.0, scale))
                         .class(ink),
                     text(recency_str)
