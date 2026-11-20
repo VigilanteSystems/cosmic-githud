@@ -82,7 +82,7 @@ impl ksni::Tray for GitHudTray {
     }
 
     fn title(&self) -> String {
-        "GitHUD".into()
+        "Cosmic GitHUD".into()
     }
 
     fn activate(&mut self, _x: i32, _y: i32) {
@@ -92,7 +92,7 @@ impl ksni::Tray for GitHudTray {
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         vec![
             StandardItem {
-                label: "Open GitHUD".into(),
+                label: "Open Cosmic GitHUD".into(),
                 activate: Box::new(|_| {
                     let _ = send_command(IpcCommand::ShowSettings);
                 }),

@@ -221,7 +221,7 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
 
     content = content.push(settings::section().title("Lifetime").add(card_block(
         text("Hide repository lines after inactivity:"),
-        ttl_control,
+        container(ttl_control).padding(4),
     )));
 
     content.into()
