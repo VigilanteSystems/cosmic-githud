@@ -108,6 +108,25 @@ pub fn page(app: &GitHudApp) -> Element<'_, Message> {
         }
     }
     content = content.push(repo_section);
+
+    let autostart_btn = if app.autostart_enabled {
+        button::custom(cosmic::widget::text("● Enabled").size(11))
+            .class(cosmic::theme::Button::Suggested)
+            .on_press(Message::ToggleAutostart(false))
+    } else {
+        button::custom(cosmic::widget::text("Disabled").size(11))
+            .class(cosmic::theme::Button::Standard)
+            .on_press(Message::ToggleAutostart(true))
+    };
+    content = content.push(
+        settings::section().title("Autostart").add(
+            container(autostart_btn.padding([2, 8]))
+                .width(Length::Fill)
+                .align_x(cosmic::iced::Alignment::Center)
+                .padding(4),
+        ),
+    );
+
     content = content.push(about::version_card());
 
     content.into()

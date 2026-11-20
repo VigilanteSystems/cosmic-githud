@@ -121,7 +121,7 @@ pub fn version_card() -> Element<'static, Message> {
 }
 
 /// About card (top of the settings page).
-pub fn about_card(app: &GitHudApp) -> Element<'_, Message> {
+pub fn about_card(_app: &GitHudApp) -> Element<'_, Message> {
     let headline =
         cosmic::widget::text::heading("Calm peripheral Git activity monitor for COSMIC Desktop.")
             .width(cosmic::iced::Length::Fill)
@@ -143,16 +143,6 @@ pub fn about_card(app: &GitHudApp) -> Element<'_, Message> {
     ]
     .spacing(8);
 
-    let autostart_btn = if app.autostart_enabled {
-        button::custom(text("● Auto-start on login").size(11))
-            .class(cosmic::theme::Button::Suggested)
-            .on_press(Message::ToggleAutostart(false))
-    } else {
-        button::custom(text("Auto-start on login").size(11))
-            .class(cosmic::theme::Button::Standard)
-            .on_press(Message::ToggleAutostart(true))
-    };
-
     let content = column![
         headline,
         github,
@@ -160,7 +150,6 @@ pub fn about_card(app: &GitHudApp) -> Element<'_, Message> {
         text("If you like, you can buy me a coffee at:"),
         sponsors,
         cosmic::widget::text::heading("Thank you for your support!"),
-        autostart_btn.padding([2, 8]),
     ]
     .spacing(10)
     .width(cosmic::iced::Length::Fill)
