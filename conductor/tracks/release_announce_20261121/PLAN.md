@@ -18,44 +18,40 @@ Scale: small OSS tool. No press campaign. Copy drafts live in `drafts.md`.
 
 ## Phase 1 — GitHub
 
-- [ ] Publish Release notes (drafts.md §1) with a HUD GIF (record: agent commits
-      landing live — the strongest visual).
-- [ ] Existing `images/screenshots/settings.png` + `color-picker.png` for the release page.
+- [x] Release published: https://github.com/VigilanteSystems/cosmic-applet-githud/releases/tag/v0.1.8
+      (notes from drafts.md §1, settings.png + color-picker.png attached as assets — verified).
+- [ ] Repo must be PUBLIC first (Phase 0 item 1) — release page 404s until then.
+- [ ] Optional: record HUD GIF, add to release page + repo.
 
 ## Phase 2 — System76 / COSMIC community (the right spots)
 
-1. [ ] PR to `cosmic-utils/cosmic-project-collection` → `applets.ron`
-       (verified how-to in their README). Sits next to GitWork (GitHub notifications
-       applet). This is THE community directory.
-2. [ ] Share in cosmic-utils Discord ("App Dev Community", linked from
-       system76.com/cosmic/community).
-3. [ ] Post to r/pop_os (active; OSS tools welcome).
-4. [ ] X post variant C tagging @System76 (bonus; don't expect a reply).
+PREPARED — execute from RUNBOOK.md §4-6:
+1. [x] cosmic-utils PR entry drafted, `applets.ron` format verified from live file (drafts.md §5).
+2. [x] cosmic-utils Discord ping drafted (drafts.md §4).
+3. [x] r/pop_os post drafted (drafts.md §6).
+4. [x] X post variants drafted, lengths verified ≤280 (drafts.md §2).
 - Note: "This Week in COSMIC" is NOT running (open feature request pop-os/cosmic-epoch#3110,
   Feb 2026). Don't wait for it.
 - After listing: the system76.com/cosmic/community + COSMIC Store "Made by you"
   sections feature cosmic-utils projects — listing first, then ask politely.
 
-## Phase 3 — Flathub (blockers first, heavier track)
+## Phase 3 — Flathub (blockers first, heavier track) — PREPARED, NOT EXECUTED
 
-1. [ ] RENAME app-id: `com.system76.*` is a protected prefix — "must be hosted in the
-       pop-os organization" (docs.flathub.org/docs/for-app-authors/requirements).
-       New ID: `de.vigilantesystems.GitHUD`.
-       Ripple: desktop file, metainfo ID, icon names, cosmic-config path
-       (`~/.config/cosmic/<app-id>/v1/config`), tray icon name, install.sh. Plan a
-       small migration track; decide whether old configs migrate or reset.
-2. [ ] Verify domain: DNS TXT `_flathub.vigilantesystems.de` or token at
-       `https://vigilantesystems.de/.well-known/org.flathub.VerifiedApps.txt`.
-3. [ ] Manifest: must live top-level named after app-id, source must be git/archive
-       (`type: dir` is local-only), submit via flathub/flathub GitHub PR.
-       Justify or narrow `--filesystem=host` (try `--filesystem=home` first).
-4. [ ] Payoff: Flathub listing = visible in COSMIC Store directly
-       (system76.com/cosmic/apps: store indexes Flathub).
+See `flathub_prep.md` + `flathub/de.vigilantesystems.GitHUD.yml` (template):
+1. [x] Rename checklist written (app-id com.system76.* is protected — "must be hosted
+       in the pop-os organization", docs.flathub.org requirements). New ID:
+       `de.vigilantesystems.GitHUD`. Config path ripple documented.
+2. [x] Domain verification steps documented (DNS TXT `_flathub.vigilantesystems.de`
+       or well-known token file).
+3. [x] Manifest template prepared (git source, `--filesystem=home`).
+4. [x] Known gap documented: Rust deps need flatpak-cargo-generator vendoring
+       (`cargo --offline fetch` won't work on the Flathub buildbot).
+- [ ] Execute the rename + submission as its own track after the launch.
 
 ## Phase 4 — X + YouTube
 
-- [ ] X: drafts.md §2 — post B (agent angle) is the differentiator; attach GIF.
-- [ ] YouTube Short: drafts.md §3 — record 60-90s HUD demo while agents commit.
+- [x] Drafts ready (drafts.md §2 + §3). Post B (agent angle) is the differentiator.
+- [ ] Record HUD GIF (runbook §3) and the 60-90s Short (drafts.md §3 beats).
 
 ## Verified sources
 

@@ -76,3 +76,36 @@ minute/second TTL presets, and commit-hash-in-version.
 
 Sharing in case it fits any community listing — happy for any feedback.
 Repo: https://github.com/VigilanteSystems/cosmic-applet-githud [screenshot/GIF]
+
+## 5. cosmic-utils PR (cosmic-project-collection → applets.ron)
+
+Entry (paste into `applets.ron`, format verified from the live file):
+```
+    (
+      name: "GitHUD",
+      description: "Ambient Git activity HUD and tray applet for COSMIC — shows recent commits per watched repository, agent-aware (Agent:/Co-authored-by: badges).",
+      repo: "https://github.com/VigilanteSystems/cosmic-applet-githud",
+      image: "https://raw.githubusercontent.com/VigilanteSystems/cosmic-applet-githud/main/images/screenshots/settings.png"
+    ),
+```
+Swap `image` for a dedicated HUD screenshot if one gets committed (stronger than the
+settings window). PR title: "Add GitHUD to Applets". PR body: 2-3 lines from the
+release notes + repo link + GPL-3.0 note.
+
+## 6. r/pop_os post
+
+Title: GitHUD — an ambient Git activity HUD for COSMIC (made for watching AI agents work)
+
+Built a small libcosmic applet I wanted to share: GitHUD watches your git
+repositories and shows the latest commit per repo in a click-through desktop HUD
+(layer-shell, ignores pointer and keyboard), plus an SNI tray item. It reads
+Agent:/Co-authored-by: trailers, so commits made by coding agents get an agent
+badge — handy for peripheral awareness while agents work in the background.
+
+Per-repo colors, backdrop tint/opacity, display lifetime (hide inactive repos),
+S/M/L bubble sizes, autostart toggle. Rust + libcosmic + gix, GPL-3.0.
+
+Install: `./scripts/install.sh --user` (binary + systemd user service + autostart)
+or `make install`. Repo + screenshots:
+https://github.com/VigilanteSystems/cosmic-applet-githud — feedback welcome.
+
