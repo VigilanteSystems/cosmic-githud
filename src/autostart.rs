@@ -75,7 +75,7 @@ pub fn set_autostart_enabled(enable: bool) -> Result<(), String> {
                 Terminal=false\n\
                 Type=Application\n\
                 StartupNotify=false\n\
-                Categories=Utility;Development;\n\
+                Categories=COSMIC;Utility;Development;\n\
                 Keywords=git;hud;activity;commits;cosmic;status;\n\
                 X-GNOME-Autostart-Delay=2\n";
             let _ = std::fs::write(&path, desktop_content);

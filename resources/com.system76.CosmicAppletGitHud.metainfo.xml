@@ -10,9 +10,9 @@
   </developer>
   <description>
     <p>
-      Event-driven Git activity monitor for the COSMIC desktop: a click-through
-      HUD and a panel status item with repository colors, per-repo backdrops,
-      and a configurable display lifetime.
+      Event-driven Git activity monitor for the COSMIC desktop. A background
+      application draws a click-through HUD and a status-area tray icon, with
+      repository colors, per-repo backdrops, and a configurable display lifetime.
     </p>
   </description>
   <launchable type="desktop-id">com.system76.CosmicAppletGitHud.desktop</launchable>

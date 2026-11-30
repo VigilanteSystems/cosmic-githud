@@ -816,7 +816,7 @@ impl cosmic::Application for GitHudApp {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        // Fallback for root applet context; no un-decorated floating icon button rendered.
+        // Daemon has no main window. HUD and settings use `view_window`.
         cosmic::widget::text("").into()
     }
 

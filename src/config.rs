@@ -13,12 +13,12 @@ pub const APP_ID: &str = "com.system76.CosmicAppletGitHud";
 pub const CONFIG_VERSION: u64 = 1;
 pub const DEFAULT_MAX_COMMITS_HUD: usize = 8;
 
-/// Open the COSMIC configuration handle for this applet.
+/// Open the COSMIC configuration handle for this application.
 pub fn open_config() -> Result<Config, cosmic_config::Error> {
     Config::new(APP_ID, CONFIG_VERSION)
 }
 
-/// Load the applet configuration, applying `max_commits_hud = 8` if newly created.
+/// Load the application configuration, applying `max_commits_hud = 8` if newly created.
 pub fn load_config() -> GitHudConfig {
     let mut cfg = if let Ok(config) = open_config() {
         config.get::<GitHudConfig>("config").unwrap_or_default()
@@ -32,7 +32,7 @@ pub fn load_config() -> GitHudConfig {
     cfg
 }
 
-/// Save the applet configuration.
+/// Save the application configuration.
 pub fn save_config(cfg: &GitHudConfig) -> Result<(), cosmic_config::Error> {
     let handle = open_config()?;
     handle.set("config", cfg)

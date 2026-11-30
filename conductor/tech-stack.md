@@ -4,7 +4,7 @@
 - **Rust**: 2021 Edition (stable, `#![forbid(unsafe_code)]` enforced).
 
 ## Core Frameworks & Libraries
-- **GUI Framework**: `libcosmic` (git: `https://github.com/pop-os/libcosmic.git`, features: `["applet", "tokio", "wayland"]`).
+- **GUI Framework**: `libcosmic` (git: `https://github.com/pop-os/libcosmic.git`, features: `["multi-window", "tokio", "wayland"]`). Desktop application (`cosmic::app::run`), not a panel applet.
   - Wraps `iced` GUI runtime and Wayland layer-shell protocol bindings.
   - Zero idle CPU via `cosmic::iced::widget::canvas::Cache`.
 - **Git Backend**: `gix` (version `0.66`, features: `["max-performance-safe", "revision"]`).
@@ -17,6 +17,6 @@
 - **Serialization**: `serde` (version `1.0`, features: `["derive"]`) + `cosmic-config`.
 
 ## System Architecture
-- **Single Process Binary**: Operates both as COSMIC panel applet icon and desktop HUD surface.
-- **3-Window Routing Pattern**: `cosmic::Application::view` routes across `main_window_id`, `popup_id`, and `hud_surface_id`.
+- **Single Process Binary**: Background COSMIC application with a layer-shell HUD, an SNI tray icon, and an on-demand settings window.
+- **Window Routing**: `view_window` routes the HUD surface and the settings window. `view` is empty because the daemon starts with `no_main_window`.
 - **Wayland Protocol**: `wlr-layer-shell` via `cosmic-client-toolkit` (`Layer::Bottom`, `KeyboardInteractivity::None`, empty pointer input region).

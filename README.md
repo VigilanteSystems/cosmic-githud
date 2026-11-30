@@ -4,7 +4,7 @@
 
 # GitHUD
 
-Ambient Git activity for the COSMIC desktop.
+Ambient Git activity for the COSMIC desktop. GitHUD is a COSMIC application: a background process with a status-area tray icon, a click-through HUD, and a settings window.
 
 GitHUD watches selected repositories and shows recent commit activity in a click-through HUD. It gives peripheral awareness of background work—agents or developers—without opening a terminal or stealing focus.
 

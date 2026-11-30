@@ -195,7 +195,7 @@ Icon=com.system76.CosmicAppletGitHud
 Terminal=false
 Type=Application
 StartupNotify=false
-Categories=Utility;Development;
+Categories=COSMIC;Utility;Development;
 Keywords=git;hud;activity;commits;cosmic;status;
 X-GNOME-Autostart-Delay=2
 EOF
