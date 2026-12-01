@@ -1,6 +1,6 @@
-# Prepared for the Flathub submission — NOT wired into the repo build.
-# Requires first: app-id rename (see flathub_prep.md), cargo-sources.json from
-# flatpak-cargo-generator for vendored Rust deps, and a pushed release tag.
+# Flathub submission manifest. Copy this file and cargo-sources.json into the
+# flathub/de.vigilantesystems.cosmic-githud repo. The git commit below is the
+# tree whose Cargo.lock matches cargo-sources.json.
 app-id: de.vigilantesystems.cosmic-githud
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
@@ -22,11 +22,13 @@ build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
   env:
     CARGO_HOME: /run/build/githud/cargo
+    CARGO_NET_OFFLINE: 'true'
 
 modules:
   - name: githud
     buildsystem: simple
     build-commands:
+      - install -Dm0644 cargo/config .cargo/config.toml
       - cargo --offline fetch --manifest-path Cargo.toml
       - cargo --offline build --release
       - install -Dm755 target/release/cosmic-githud /app/bin/cosmic-githud
@@ -37,5 +39,5 @@ modules:
     sources:
       - type: git
         url: https://github.com/VigilanteSystems/cosmic-githud.git
-        tag: v0.2.0
-      # - cargo-sources.json   # generate with flatpak-cargo-generator.py (see flathub_prep.md §4)
+        commit: 710633f6db73f109f9da9ef264800a8f257c93bd
+      - cargo-sources.json

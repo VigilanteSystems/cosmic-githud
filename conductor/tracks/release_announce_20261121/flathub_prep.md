@@ -31,13 +31,12 @@ packaging/flatpak manifest:
 - `--filesystem=home` instead of `--filesystem=host` (broad static permissions must be
   justified in review; start narrow)
 
-## 4. Known gap: Rust dependency vendoring
+## 4. Rust dependency vendoring
 
-The current manifest's `cargo --offline fetch` works locally but NOT on the Flathub
-buildbot — Rust submissions need vendored sources:
-- Run `flatpak-cargo-generator.py` (from flatpak-builder-tools) on Cargo.lock →
-  `cargo-sources.json`, declare it in the manifest sources, then `cargo build --offline`
-  uses the vendored crates.
+Done for the current `Cargo.lock`. `packaging/flatpak/cargo-sources.json` and a copy
+next to the Flathub manifest were generated with `flatpak-cargo-generator.py`.
+Regenerate both after any lockfile change, then update the `commit:` pin in the
+Flathub manifest to the commit that contains that lock.
 
 ## 5. Submission
 

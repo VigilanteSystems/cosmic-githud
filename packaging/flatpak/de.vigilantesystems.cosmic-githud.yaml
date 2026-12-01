@@ -21,11 +21,13 @@ build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
   env:
     CARGO_HOME: /run/build/cosmic-githud/cargo
+    CARGO_NET_OFFLINE: 'true'
 
 modules:
   - name: cosmic-githud
     buildsystem: simple
     build-commands:
+      - install -Dm0644 cargo/config .cargo/config.toml
       - cargo --offline fetch --manifest-path Cargo.toml
       - cargo --offline build --release
       - install -Dm755 target/release/cosmic-githud /app/bin/cosmic-githud
@@ -36,3 +38,4 @@ modules:
     sources:
       - type: dir
         path: ../../
+      - cargo-sources.json
