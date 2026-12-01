@@ -1,8 +1,0 @@
-{
-  "track_id": "settings_nav_repo_backdrop_20261108",
-  "type": "feature",
-  "status": "complete",
-  "created_at": "2026-11-08T00:00:00Z",
-  "updated_at": "2026-11-08T00:00:00Z",
-  "description": "Settings nav reorder/rename, window title, repo checkbox, per-repo backdrop color+opacity"
-}

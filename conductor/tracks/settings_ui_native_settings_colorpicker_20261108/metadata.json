@@ -1,8 +1,0 @@
-{
-  "track_id": "settings_ui_native_settings_colorpicker_20261108",
-  "type": "feature",
-  "status": "complete",
-  "created_at": "2026-11-08T00:00:00Z",
-  "updated_at": "2026-11-08T00:00:00Z",
-  "description": "Settings panel in native COSMIC Settings style: nav rail + grouped sections + system color picker"
-}

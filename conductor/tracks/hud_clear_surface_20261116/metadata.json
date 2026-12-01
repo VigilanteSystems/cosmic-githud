@@ -1,8 +1,0 @@
-{
-  "track_id": "hud_clear_surface_20261116",
-  "type": "bug",
-  "status": "new",
-  "created_at": "2026-11-16T12:30:00Z",
-  "updated_at": "2026-11-16T12:30:00Z",
-  "description": "Remove the frosted rectangle behind the GitHUD overlay without disabling system window transparency."
-}
