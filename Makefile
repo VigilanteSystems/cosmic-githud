@@ -17,6 +17,26 @@ test:
 	cargo test
 
 install: build
+	@# Stop the pre-rename daemon on a live install. Skip when DESTDIR stages a package.
+	@if [ -z "$(DESTDIR)" ]; then \
+		systemctl --user disable --now cosmic-applet-git-hud 2>/dev/null || true; \
+		rm -f "$(HOME)/.config/systemd/user/cosmic-applet-git-hud.service"; \
+		rm -f "$(HOME)/.config/autostart/cosmic-applet-git-hud.desktop"; \
+		systemctl --user daemon-reload 2>/dev/null || true; \
+	fi
+	rm -f $(DESTDIR)$(bindir)/cosmic-applet-git-hud
+	rm -f $(DESTDIR)$(datadir)/applications/com.system76.CosmicAppletGitHud.desktop
+	rm -f $(DESTDIR)$(datadir)/applications/de.vigilantesystems.GitHUD.desktop
+	rm -f $(DESTDIR)$(icondir)/scalable/apps/com.system76.CosmicAppletGitHud.png
+	rm -f $(DESTDIR)$(icondir)/scalable/apps/com.system76.CosmicAppletGitHud-symbolic.png
+	rm -f $(DESTDIR)$(icondir)/symbolic/apps/com.system76.CosmicAppletGitHud-symbolic.png
+	rm -f $(DESTDIR)$(icondir)/scalable/apps/de.vigilantesystems.GitHUD.png
+	rm -f $(DESTDIR)$(icondir)/scalable/apps/de.vigilantesystems.GitHUD-symbolic.png
+	rm -f $(DESTDIR)$(icondir)/symbolic/apps/de.vigilantesystems.GitHUD-symbolic.png
+	for size in $(ICON_SIZES); do \
+		rm -f $(DESTDIR)$(icondir)/$$size/apps/com.system76.CosmicAppletGitHud.png; \
+		rm -f $(DESTDIR)$(icondir)/$$size/apps/de.vigilantesystems.GitHUD.png; \
+	done
 	install -Dm755 target/release/cosmic-githud $(DESTDIR)$(bindir)/cosmic-githud
 	install -Dm644 resources/de.vigilantesystems.cosmic-githud.desktop $(DESTDIR)$(datadir)/applications/de.vigilantesystems.cosmic-githud.desktop
 	install -Dm644 resources/de.vigilantesystems.cosmic-githud.png $(DESTDIR)$(icondir)/scalable/apps/de.vigilantesystems.cosmic-githud.png
