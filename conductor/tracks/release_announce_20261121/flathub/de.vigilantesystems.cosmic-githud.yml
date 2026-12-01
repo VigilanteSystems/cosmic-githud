@@ -37,5 +37,5 @@ modules:
     sources:
       - type: git
         url: https://github.com/VigilanteSystems/cosmic-githud.git
-        tag: v0.1.8
+        tag: v0.2.0
       # - cargo-sources.json   # generate with flatpak-cargo-generator.py (see flathub_prep.md §4)

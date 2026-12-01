@@ -1,6 +1,6 @@
 [package]
 name = "cosmic-githud"
-version = "0.1.8"
+version = "0.2.0"
 edition = "2021"
 description = "Event-driven Git activity HUD for the COSMIC desktop"
 license = "GPL-3.0-or-later"
@@ -14,7 +14,7 @@ publish = false
 # desktop app, not a panel applet.
 libcosmic = { git = "https://github.com/pop-os/libcosmic.git", default-features = false, features = ["multi-window", "tokio", "wayland"] }
 # Git and file watching. Wired in Task 2.
-gix = { version = "0.83", default-features = false, features = ["max-performance-safe", "revision", "status"] }
+gix = { version = "0.83", default-features = false, features = ["max-performance-safe", "revision", "status", "sha1"] }
 notify = "6.1"
 tokio = { version = "1", features = ["sync", "time", "rt-multi-thread", "signal", "macros", "net", "io-util"] }
 serde = { version = "1.0", features = ["derive"] }
