@@ -20,6 +20,10 @@ GitHUD watches selected repositories and shows recent commit activity in a click
 
 ## Screenshots
 
+<p align="center">
+  <img src="images/screenshots/githud_cosmic_desktop.png" alt="GitHUD on the COSMIC desktop" width="640">
+</p>
+
 | Settings | Color picker |
 |---|---|
 | <img src="images/screenshots/settings.png" width="380" alt="GitHUD settings window"> | <img src="images/screenshots/color-picker.png" width="380" alt="GitHUD color picker modal"> |
