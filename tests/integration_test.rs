@@ -3,8 +3,8 @@
 use std::process::Command;
 use std::time::Duration;
 
-use cosmic_applet_git_hud::git_backend::spawn_repo_pipeline;
-use cosmic_applet_git_hud::git_backend::RepoUpdate;
+use cosmic_githud::git_backend::spawn_repo_pipeline;
+use cosmic_githud::git_backend::RepoUpdate;
 
 #[tokio::test]
 async fn test_end_to_end_git_monitoring_pipeline() {

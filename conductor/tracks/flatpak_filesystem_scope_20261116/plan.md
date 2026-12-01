@@ -2,7 +2,7 @@
 
 ## Target scope
 
-- `packaging/flatpak/com.system76.CosmicAppletGitHud.yaml`
+- `packaging/flatpak/de.vigilantesystems.cosmic-githud.yaml`
 - `README.md` / `ARCHITECTURE.md` / packaging docs as needed
 
 ## Phases

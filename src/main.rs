@@ -1,21 +1,21 @@
-//! Process entry for `cosmic-applet-git-hud`.
+//! Process entry for `cosmic-githud`.
 //!
 //! Enforces single-instance execution per user session via Unix domain socket IPC.
 //! Secondary launches forward commands to the running instance and exit immediately.
 
 #![forbid(unsafe_code)]
 
-use cosmic_applet_git_hud::ipc::{cleanup_socket, send_command, try_bind_primary, IpcCommand};
-use cosmic_applet_git_hud::ui::{terminate_all_instances, AppFlags, GitHudApp};
+use cosmic_githud::ipc::{cleanup_socket, send_command, try_bind_primary, IpcCommand};
+use cosmic_githud::ui::{terminate_all_instances, AppFlags, GitHudApp};
 
 fn main() -> cosmic::iced::Result {
     let args: Vec<String> = std::env::args().collect();
 
     // 1. Process CLI arguments first
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
-        println!("cosmic-applet-githud - GitHUD ambient overlay and manager\n");
+        println!("cosmic-githud - GitHUD ambient overlay and manager\n");
         println!("USAGE:");
-        println!("    cosmic-applet-git-hud [OPTIONS]\n");
+        println!("    cosmic-githud [OPTIONS]\n");
         println!("OPTIONS:");
         println!("    --daemon          Run background daemon (silent if already running)");
         println!("    --settings, -s    Open settings window");

@@ -15,7 +15,7 @@ git_release_enable = false
 git_tag_enable = false
 
 [[package]]
-name = "cosmic-applet-git-hud"
+name = "cosmic-githud"
 git_tag_name = "v{{ version }}"
 git_tag_enable = true
 git_release_enable = true

@@ -1,19 +1,20 @@
 [package]
-name = "cosmic-applet-git-hud"
-version = "0.1.8"
+name = "cosmic-githud"
+version = "0.2.0"
 edition = "2021"
-description = "Event-driven Git DAG visualizer for the COSMIC panel and a click-through desktop HUD"
+description = "Event-driven Git activity HUD for the COSMIC desktop"
 license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
-# COSMIC UI stack. Wired by the applet in Task 3.
-# libcosmic master (edition 2024) has no `wlr-layer-shell` or `cosmic-config`
-# features. `applet` + `wayland` pull winit, tokio, and cosmic-client-toolkit
-# (layer shell). `cosmic-config` is a non-optional dependency of libcosmic.
-libcosmic = { git = "https://github.com/pop-os/libcosmic.git", default-features = false, features = ["applet", "multi-window", "tokio", "wayland"] }
+# COSMIC application stack. libcosmic master (edition 2024) has no
+# `wlr-layer-shell` or `cosmic-config` features. `wayland` pulls winit and
+# cosmic-client-toolkit (layer shell). `cosmic-config` is a non-optional
+# dependency of libcosmic. The `applet` feature is omitted: this process is a
+# desktop app, not a panel applet.
+libcosmic = { git = "https://github.com/pop-os/libcosmic.git", default-features = false, features = ["multi-window", "tokio", "wayland"] }
 # Git and file watching. Wired in Task 2.
-gix = { version = "0.83", default-features = false, features = ["max-performance-safe", "revision", "status"] }
+gix = { version = "0.83", default-features = false, features = ["max-performance-safe", "revision", "status", "sha1"] }
 notify = "6.1"
 tokio = { version = "1", features = ["sync", "time", "rt-multi-thread", "signal", "macros", "net", "io-util"] }
 serde = { version = "1.0", features = ["derive"] }

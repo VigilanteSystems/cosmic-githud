@@ -1,0 +1,38 @@
+app-id: de.vigilantesystems.cosmic-githud
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: cosmic-githud
+
+finish-args:
+  # Wayland display and IPC access
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Access repositories across host filesystems
+  - --filesystem=host
+  # Notifications and session bus access
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.portal.Desktop
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/cosmic-githud/cargo
+
+modules:
+  - name: cosmic-githud
+    buildsystem: simple
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml
+      - cargo --offline build --release
+      - install -Dm755 target/release/cosmic-githud /app/bin/cosmic-githud
+      - install -Dm644 resources/de.vigilantesystems.cosmic-githud.desktop /app/share/applications/de.vigilantesystems.cosmic-githud.desktop
+      - install -Dm644 resources/de.vigilantesystems.cosmic-githud.metainfo.xml /app/share/metainfo/de.vigilantesystems.cosmic-githud.metainfo.xml
+      - install -Dm644 resources/icons/hicolor/256x256/apps/de.vigilantesystems.cosmic-githud.png /app/share/icons/hicolor/256x256/apps/de.vigilantesystems.cosmic-githud.png
+      - install -Dm644 resources/icons/hicolor/symbolic/apps/de.vigilantesystems.cosmic-githud-symbolic.png /app/share/icons/hicolor/symbolic/apps/de.vigilantesystems.cosmic-githud-symbolic.png
+    sources:
+      - type: dir
+        path: ../../

@@ -4,7 +4,7 @@
 
 # GitHUD
 
-Ambient Git activity for the COSMIC desktop.
+Ambient Git activity for the COSMIC desktop. GitHUD is a COSMIC application: a background process with a status-area tray icon, a click-through HUD, and a settings window.
 
 GitHUD watches selected repositories and shows recent commit activity in a click-through HUD. It gives peripheral awareness of background work—agents or developers—without opening a terminal or stealing focus.
 
@@ -52,7 +52,7 @@ Prerequisites: Rust 1.93+, Wayland/libxkbcommon/D-Bus development packages, and 
 
 ```bash
 cargo build --release
-./target/release/cosmic-applet-git-hud --settings
+./target/release/cosmic-githud --settings
 ```
 
 `make install` or `just install` installs the binary, desktop entry, and icons. Use `scripts/install.sh --user` if you also want the background service.
@@ -61,7 +61,7 @@ cargo build --release
 
 ```bash
 flatpak-builder --user --install --force-clean build-dir \
-  packaging/flatpak/com.system76.CosmicAppletGitHud.yaml
+  packaging/flatpak/de.vigilantesystems.cosmic-githud.yaml
 ```
 
 The Flatpak manifest requests broad filesystem access so GitHUD can watch repositories outside `$HOME`.
@@ -86,9 +86,9 @@ The status icon appears in the COSMIC status area.
 | `--help`, `-h` | Show help. |
 
 ```bash
-cosmic-applet-git-hud --settings
-cosmic-applet-git-hud --toggle-hud
-cosmic-applet-git-hud --quit
+cosmic-githud --settings
+cosmic-githud --toggle-hud
+cosmic-githud --quit
 ```
 
 ### Settings
@@ -107,15 +107,15 @@ Click a repository color or backdrop swatch to open the picker (SV square, hue s
 Configuration is stored at:
 
 ```text
-~/.config/cosmic/com.system76.CosmicAppletGitHud/v1/config
+~/.config/cosmic/de.vigilantesystems.cosmic-githud/v1/config
 ```
 
 ```ron
 (
     repos: [
         (
-            name: "cosmic-applet-git-hud",
-            path: "/home/user/Projects/cosmic-applet-git-hud",
+            name: "cosmic-githud",
+            path: "/home/user/Projects/cosmic-githud",
             show_on_hud: true,
             color: Some("#eab308"),
             bg_color: Some("#be185d"),
@@ -164,15 +164,15 @@ Restart the COSMIC status area/session or log out and back in, then start GitHUD
 Another instance may already be running. Quit it and start again:
 
 ```bash
-cosmic-applet-git-hud --quit
-cosmic-applet-git-hud
+cosmic-githud --quit
+cosmic-githud
 ```
 
 If it was installed as a user service, restart the service after quitting the running instance.
 
 ### HUD is not visible
 - Enable the repository in **Watched Repositories**.
-- Run `cosmic-applet-git-hud --toggle-hud`.
+- Run `cosmic-githud --toggle-hud`.
 - Check **Repository Display Lifetime**.
 - Re-select **GitHUD Position** if a display layout changed.
 

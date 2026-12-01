@@ -4,7 +4,7 @@
 - [x] Task: Create robust POSIX installation script `scripts/install.sh` <!-- skills: ci-cd-and-automation, devops-engineer -->
     - [x] Implement install and uninstall logic with `--user` and `--system` targets
     - [x] Handle binary copying, desktop database update, and icon cache refresh
-- [x] Task: Create Flatpak manifest `com.system76.CosmicAppletGitHud.yaml` <!-- skills: packaging, rust-master -->
+- [x] Task: Create Flatpak manifest `de.vigilantesystems.cosmic-githud.yaml` <!-- skills: packaging, rust-master -->
     - [x] Configure COSMIC SDK / Rust builder definitions and Wayland permissions
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Installation & CDN Release Automation' (Protocol in workflow.md)
 

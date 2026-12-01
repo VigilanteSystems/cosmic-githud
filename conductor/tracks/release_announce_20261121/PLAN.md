@@ -11,14 +11,14 @@ Scale: small OSS tool. No press campaign. Copy drafts live in `drafts.md`.
 - [x] Add `LICENSE` (GPL-3.0 text, canonical gnu.org copy) + `license = "GPL-3.0-or-later"` in Cargo.toml.
       (GitHub shows `license: null` again until pushed; license detection needs the file on the default branch.)
 - [x] Create the missing GitHub Release for existing tag `v0.1.8`
-      (https://github.com/VigilanteSystems/cosmic-applet-githud/releases/tag/v0.1.8 — draft notes from drafts.md §1).
+      (https://github.com/VigilanteSystems/cosmic-githud/releases/tag/v0.1.8 — draft notes from drafts.md §1).
 - [x] Set repo topics (applet, cosmic, flatpak, git, hud, libcosmic, pop-os, rust, wayland — verified via gh).
 - [x] Metainfo: `<developer id="de.vigilantesystems">`, `<content_rating type="oars-1.1"/>`,
       `<screenshots>` (raw.githubusercontent URLs — resolve once repo is public).
 
 ## Phase 1 — GitHub
 
-- [x] Release published: https://github.com/VigilanteSystems/cosmic-applet-githud/releases/tag/v0.1.8
+- [x] Release published: https://github.com/VigilanteSystems/cosmic-githud/releases/tag/v0.1.8
       (notes from drafts.md §1, settings.png + color-picker.png attached as assets — verified).
 - [ ] Repo must be PUBLIC first (Phase 0 item 1) — release page 404s until then.
 - [ ] Optional: record HUD GIF, add to release page + repo.
@@ -37,10 +37,10 @@ PREPARED — execute from RUNBOOK.md §4-6:
 
 ## Phase 3 — Flathub (blockers first, heavier track) — PREPARED, NOT EXECUTED
 
-See `flathub_prep.md` + `flathub/de.vigilantesystems.GitHUD.yml` (template):
+See `flathub_prep.md` + `flathub/de.vigilantesystems.cosmic-githud.yml` (template):
 1. [x] Rename checklist written (app-id com.system76.* is protected — "must be hosted
        in the pop-os organization", docs.flathub.org requirements). New ID:
-       `de.vigilantesystems.GitHUD`. Config path ripple documented.
+       `de.vigilantesystems.cosmic-githud`. Config path ripple documented.
 2. [x] Domain verification steps documented (DNS TXT `_flathub.vigilantesystems.de`
        or well-known token file).
 3. [x] Manifest template prepared (git source, `--filesystem=home`).
