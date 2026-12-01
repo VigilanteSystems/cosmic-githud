@@ -919,22 +919,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cosmic-applet-git-hud"
-version = "0.1.8"
-dependencies = [
- "gix",
- "image",
- "ksni",
- "libcosmic",
- "notify 6.1.1",
- "rfd",
- "ron 0.8.1",
- "serde",
- "tempfile",
- "tokio",
-]
-
-[[package]]
 name = "cosmic-client-toolkit"
 version = "0.2.0"
 source = "git+https://github.com/pop-os/cosmic-protocols?rev=c0cff4d#c0cff4db14c37ed954983158e4055aa94c7741d9"
@@ -989,6 +973,22 @@ dependencies = [
  "thiserror 2.0.21",
  "tracing",
  "xdg",
+]
+
+[[package]]
+name = "cosmic-githud"
+version = "0.1.8"
+dependencies = [
+ "gix",
+ "image",
+ "ksni",
+ "libcosmic",
+ "notify 6.1.1",
+ "rfd",
+ "ron 0.8.1",
+ "serde",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

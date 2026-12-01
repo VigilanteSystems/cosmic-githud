@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 import numpy as np
 import cairosvg
 
-ROOT_DIR = Path("/home/vigilante/KI_PROJECTS/cosmic-applet-githud")
+ROOT_DIR = Path(__file__).resolve().parents[1]
 SVG_PATH = ROOT_DIR / "resources" / "GitHUD_Logo.svg"
 
 if not SVG_PATH.exists():
@@ -67,21 +67,21 @@ app_icon_base.alpha_composite(emblem_scaled, (emblem_x, emblem_y))
 
 # Save master app icons
 app_icon_base.save(ROOT_DIR / "images" / "GitHUD_Icon.png", "PNG")
-app_icon_base.save(ROOT_DIR / "resources" / "com.system76.CosmicAppletGitHud.png", "PNG")
+app_icon_base.save(ROOT_DIR / "resources" / "de.vigilantesystems.cosmic-githud.png", "PNG")
 
-# 4. Generate all standard desktop resolutions for apps/com.system76.CosmicAppletGitHud.png
+# 4. Generate all standard desktop resolutions for apps/de.vigilantesystems.cosmic-githud.png
 sizes = [16, 22, 24, 32, 48, 64, 128, 256, 512, 1024]
 for s in sizes:
     hicolor_dir = ROOT_DIR / "resources" / "icons" / "hicolor" / f"{s}x{s}" / "apps"
     hicolor_dir.mkdir(parents=True, exist_ok=True)
     res_img = app_icon_base.resize((s, s), Image.Resampling.LANCZOS)
-    res_img.save(hicolor_dir / "com.system76.CosmicAppletGitHud.png", "PNG")
+    res_img.save(hicolor_dir / "de.vigilantesystems.cosmic-githud.png", "PNG")
 
     # Also transparent icon variant
     trans_dir = ROOT_DIR / "resources" / "icons" / "transparent" / f"{s}x{s}"
     trans_dir.mkdir(parents=True, exist_ok=True)
     res_trans = emblem_crop.resize((s, s), Image.Resampling.LANCZOS)
-    res_trans.save(trans_dir / "com.system76.CosmicAppletGitHud.png", "PNG")
+    res_trans.save(trans_dir / "de.vigilantesystems.cosmic-githud.png", "PNG")
 
 # 5. Create high-contrast symbolic icon strictly from the emblem
 arr_trans = np.array(emblem_crop)
@@ -97,11 +97,11 @@ symbolic_dir.mkdir(parents=True, exist_ok=True)
 
 # 128x128 symbolic
 sym_128 = symbolic_master.resize((128, 128), Image.Resampling.LANCZOS)
-sym_128.save(symbolic_dir / "com.system76.CosmicAppletGitHud-symbolic.png", "PNG")
-sym_128.save(ROOT_DIR / "resources" / "com.system76.CosmicAppletGitHud-symbolic.png", "PNG")
+sym_128.save(symbolic_dir / "de.vigilantesystems.cosmic-githud-symbolic.png", "PNG")
+sym_128.save(ROOT_DIR / "resources" / "de.vigilantesystems.cosmic-githud-symbolic.png", "PNG")
 
 # 16x16 symbolic (sharpened for tiny display in tray)
 sym_16 = symbolic_master.resize((16, 16), Image.Resampling.LANCZOS)
-sym_16.save(symbolic_dir / "com.system76.CosmicAppletGitHud-symbolic-16.png", "PNG")
+sym_16.save(symbolic_dir / "de.vigilantesystems.cosmic-githud-symbolic-16.png", "PNG")
 
 print("All icon assets generated from resources/GitHUD_Logo.svg.")

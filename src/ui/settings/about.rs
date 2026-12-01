@@ -10,7 +10,7 @@ use cosmic::Element;
 use crate::ui::{GitHudApp, Message};
 
 const WEBSITE: &str = "https://www.vigilantesystems.de";
-const GITHUB: &str = "https://github.com/VigilanteSystems/cosmic-applet-githud";
+const GITHUB: &str = "https://github.com/VigilanteSystems/cosmic-githud";
 const BMC: &str = "https://www.buymeacoffee.com/vigilantesystems";
 const KOFI: &str = "https://ko-fi.com/vigilantesystems";
 const PAYPAL: &str = "https://www.paypal.com/donate/?hosted_button_id=XCEBBRR9CZ8A4";
@@ -84,9 +84,9 @@ fn detect_flatpak_version() -> Option<String> {
         return None;
     }
 
-    if let Ok(xml) =
-        std::fs::read_to_string("/app/share/metainfo/com.system76.CosmicAppletGitHud.metainfo.xml")
-    {
+    if let Ok(xml) = std::fs::read_to_string(
+        "/app/share/metainfo/de.vigilantesystems.cosmic-githud.metainfo.xml",
+    ) {
         if let Some(version) = parse_release_version(&xml) {
             return Some(version);
         }

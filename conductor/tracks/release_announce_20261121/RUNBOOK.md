@@ -15,11 +15,11 @@ gh repo edit VigilanteSystems/cosmic-applet-githud --visibility public --accept-
 ```
 
 ## 2. Verify (2 min, logged-out browser or curl)
-- Repo reachable: https://github.com/VigilanteSystems/cosmic-applet-githud
+- Repo reachable: https://github.com/VigilanteSystems/cosmic-githud
 - License badge = GPL-3.0 (GitHub re-detects after push)
 - Raw screenshots 200:
   `curl -sI https://raw.githubusercontent.com/VigilanteSystems/cosmic-applet-githud/main/images/screenshots/settings.png | head -1`
-- Release page reachable logged-out: https://github.com/VigilanteSystems/cosmic-applet-githud/releases/tag/v0.1.8
+- Release page reachable logged-out: https://github.com/VigilanteSystems/cosmic-githud/releases/tag/v0.1.8
   (screenshots already attached as assets)
 
 ## 3. X (@vigilantesystems)

@@ -1,4 +1,4 @@
-# Product Guidelines: cosmic-applet-git-hud
+# Product Guidelines: cosmic-githud
 
 ## UX & Visual Design Principles
 1. **Ambient & Unobtrusive**: The desktop HUD must feel part of the desktop wallpaper. Never steal focus, never block pointer events (`wl_subsurface` / empty input region), and dim opacity gracefully when idle.

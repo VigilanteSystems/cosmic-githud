@@ -251,7 +251,7 @@ pub fn create_hud_surface_task() -> Task<Message> {
                 keyboard_interactivity: KeyboardInteractivity::None,
                 input_zone: Some(Vec::new()), // Empty input region = click-through
                 anchor,
-                namespace: "git-hud".to_string(),
+                namespace: "githud".to_string(),
                 margin,
                 size: Some((Some(width), Some(height))),
                 ..Default::default()

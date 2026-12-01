@@ -2,7 +2,7 @@
 
 ## Problem
 
-`packaging/flatpak/com.system76.CosmicAppletGitHud.yaml` grants `--filesystem=host`, allowing the sandboxed app broad read access to the entire host filesystem. This exceeds least privilege; GitHUD only needs to read/watch git repositories the user configures and access its config/runtime paths.
+`packaging/flatpak/de.vigilantesystems.cosmic-githud.yaml` grants `--filesystem=host`, allowing the sandboxed app broad read access to the entire host filesystem. This exceeds least privilege; GitHUD only needs to read/watch git repositories the user configures and access its config/runtime paths.
 
 ## Goals
 

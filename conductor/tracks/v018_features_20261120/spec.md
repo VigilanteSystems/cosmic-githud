@@ -11,14 +11,14 @@ Target version: `0.1.8`.
 
 2. **Auto-startup Checkbox in Settings**:
    - Provide an "Auto-start on login" toggle in the Settings UI (inside `GitHUD Position` / General settings section).
-   - Check and toggle `~/.config/autostart/cosmic-applet-git-hud.desktop` (or systemd user unit when enabled).
+   - Check and toggle `~/.config/autostart/cosmic-githud.desktop` (or systemd user unit when enabled).
    - Clean state reflection so toggle matches file existence/enabled state.
 
 3. **Rename Desktop Presentation to "Cosmic GitHUD"**:
-   - Rename `Name` entry in `resources/com.system76.CosmicAppletGitHud.desktop` to `Cosmic GitHUD`.
+   - Rename `Name` entry in `resources/de.vigilantesystems.cosmic-githud.desktop` to `Cosmic GitHUD`.
    - Update AppStream metainfo name to `Cosmic GitHUD`.
    - Update autostart desktop entry generator in `scripts/install.sh` to `Cosmic GitHUD`.
-   - Binary name `cosmic-applet-git-hud` and icon IDs remain unchanged for compatibility.
+   - Binary name `cosmic-githud` and icon IDs remain unchanged for compatibility.
 
 4. **Bubble Card Content Toggle (Repo Name vs Commit Message)**:
    - Config field: `hud_show_repo_name: bool` (default `false` to preserve commit summary as primary default).

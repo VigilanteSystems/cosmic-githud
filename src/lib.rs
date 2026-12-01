@@ -1,4 +1,4 @@
-//! `cosmic-applet-git-hud` library surface.
+//! `cosmic-githud` library surface.
 //!
 //! The binary in `main.rs` is a COSMIC desktop application. Layout, config,
 //! and UI modules live here so unit tests can reach them.

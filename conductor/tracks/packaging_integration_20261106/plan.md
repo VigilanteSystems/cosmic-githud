@@ -2,7 +2,7 @@
 
 ## Phase 1: Desktop Entry & Asset Setup
 - [x] Task: Create COSMIC applet desktop entry and metadata files <!-- skills: rust-master, senior-frontend -->
-    - [x] Create `resources/com.system76.CosmicAppletGitHud.desktop`
+    - [x] Create `resources/de.vigilantesystems.cosmic-githud.desktop`
     - [x] Add applet icon SVG asset
 - [x] Task: Create `Justfile` or `Makefile` for automated build & install <!-- skills: ci-cd-and-automation, rust-engineer -->
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Desktop Entry & Asset Setup' (Protocol in workflow.md)

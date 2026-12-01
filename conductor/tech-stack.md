@@ -1,4 +1,4 @@
-# Technology Stack: cosmic-applet-git-hud
+# Technology Stack: cosmic-githud
 
 ## Programming Language & Edition
 - **Rust**: 2021 Edition (stable, `#![forbid(unsafe_code)]` enforced).

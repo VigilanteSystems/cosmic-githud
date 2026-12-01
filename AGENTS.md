@@ -1,4 +1,4 @@
-# AGENTS.md — cosmic-applet-git-hud
+# AGENTS.md — cosmic-githud
 
 ## What
 COSMIC desktop application and Wayland Git activity daemon. Rust + libcosmic (iced) + gix + notify + ksni + tokio. Not a panel applet (`cosmic::app::run`, no `applet` feature).
@@ -13,7 +13,7 @@ One binary. SNI tray + click-through layer-shell HUD + centered settings window.
 - `make test` / `make check` — same cargo test/clippy+fmt commands (Justfile has identical targets).
 - `make install` / `just install` — build + install binary, desktop entry, PNG icons into `~/.local`.
 - `scripts/install.sh --user` — install + systemd unit + enable/restart service.
-- Runtime: `systemctl --user restart cosmic-applet-git-hud`; logs `journalctl --user -u cosmic-applet-git-hud -f`.
+- Runtime: `systemctl --user restart cosmic-githud`; logs `journalctl --user -u cosmic-githud -f`.
 - Toolchain: Rust 1.93+; needs Wayland/libxkbcommon/D-Bus dev packages and `pkg-config`.
 
 ## Hard rules
@@ -22,15 +22,15 @@ One binary. SNI tray + click-through layer-shell HUD + centered settings window.
 - Deploy = `make install` then restart service. Order matters.
 
 ## Gotchas
-- Single instance via Unix socket `$XDG_RUNTIME_DIR/cosmic-applet-git-hud.sock`.
+- Single instance via Unix socket `$XDG_RUNTIME_DIR/cosmic-githud.sock`.
   Service runs `--daemon`. Manual instance owning socket → systemd unit exits 0.
-  Fix: `cosmic-applet-git-hud --quit` (or kill manual PID), then `systemctl --user start`.
+  Fix: `cosmic-githud --quit` (or kill manual PID), then `systemctl --user start`.
 - `--settings` as primary starts daemon + window. With daemon running, it forwards.
   Also `--toggle-hud` and `--quit` (accepts `--stop`) talk to the running instance.
-- Never reintroduce `pkill -f cosmic-applet-git-hud` in quit path — killed unrelated shells. Quit cleans sockets + exits.
+- Never reintroduce `pkill -f cosmic-githud` in quit path — killed unrelated shells. Quit cleans sockets + exits.
 - libcosmic pinned git dep (Cargo.lock). Verify widget APIs against source in `~/.cargo/git/checkouts/libcosmic-*`.
 - `build.rs` embeds `GITHUD_CODE_VERSION` from `git describe --tags --always --dirty --long` (commit hash always included); tags `vX.Y.Z`.
-- Config: `~/.config/cosmic/com.system76.CosmicAppletGitHud/v1/config` (RON).
+- Config: `~/.config/cosmic/de.vigilantesystems.cosmic-githud/v1/config` (RON).
   Legacy `hud_bubble_bg` + `git_client_cmd` ignored.
 - HUD backdrops always drawn. Per-repo `bg_color`/`bg_opacity` override global `hud_bg_color`/`hud_bg_opacity`.
 - Repo TTL: `hud_repo_ttl_secs`; row hides when `elapsed >= ttl`. Off = full opacity, no hide.
@@ -52,5 +52,5 @@ One binary. SNI tray + click-through layer-shell HUD + centered settings window.
 
 ## Release
 - SemVer tag `vMAJOR.MINOR.PATCH`. `release-plz.toml` single tag + `git_only`.
-- Keep `resources/com.system76.CosmicAppletGitHud.metainfo.xml` `<releases>` in sync with tag.
+- Keep `resources/de.vigilantesystems.cosmic-githud.metainfo.xml` `<releases>` in sync with tag.
 - Flatpak manifest `packaging/flatpak/` uses PNG icons + metainfo, source `type: dir`.

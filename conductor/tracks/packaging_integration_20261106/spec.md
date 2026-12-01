@@ -1,12 +1,12 @@
 # Specification: Desktop Integration and Packaging (Task 6)
 
 ## Overview
-Package `cosmic-applet-git-hud` into a fully integrated COSMIC applet and desktop utility. Provide desktop entries, applet metadata, icons, installation scripts/Justfile, and comprehensive test suite validation.
+Package `cosmic-githud` into a fully integrated COSMIC applet and desktop utility. Provide desktop entries, applet metadata, icons, installation scripts/Justfile, and comprehensive test suite validation.
 
 ## Functional Requirements
 1. **Desktop Entry & COSMIC Metadata**:
-   - Provide `resources/com.system76.CosmicAppletGitHud.desktop`.
-   - Provide `resources/com.system76.CosmicAppletGitHud.metainfo.xml` (or applet schema).
+   - Provide `resources/de.vigilantesystems.cosmic-githud.desktop`.
+   - Provide `resources/de.vigilantesystems.cosmic-githud.metainfo.xml` (or applet schema).
    - Provide SVG icon suitable for the COSMIC panel.
 2. **Installation Automation (`Justfile` / `Makefile`)**:
    - Add build, check, test, and install targets.

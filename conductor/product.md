@@ -1,4 +1,4 @@
-# Product Definition: cosmic-applet-git-hud
+# Product Definition: cosmic-githud
 
 ## Initial Concept
 Event-driven Git activity monitor for the COSMIC desktop (Pop!_OS / Wayland). It is a desktop application: one background process owns a click-through HUD, a status-area tray icon, and a settings window.
@@ -6,7 +6,7 @@ Event-driven Git activity monitor for the COSMIC desktop (Pop!_OS / Wayland). It
 ## Vision & Problem Statement
 Developers frequently lose situational awareness of git branches, uncommitted changes, active rebases, and parallel agent worktrees while coding. Existing Git GUIs are heavy, intrusive window-based applications or require manual polling that drains CPU and battery.
 
-`cosmic-applet-git-hud` shows recent git activity on the desktop wallpaper layer. The tray icon opens settings. The process does not poll and does not take focus.
+`cosmic-githud` shows recent git activity on the desktop wallpaper layer. The tray icon opens settings. The process does not poll and does not take focus.
 
 ## Target Audience
 - Developers running Pop!_OS and COSMIC desktop environment.

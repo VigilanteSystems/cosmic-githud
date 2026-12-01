@@ -9,7 +9,7 @@ Modify:
 - `src/ui/mod.rs`
 - `src/ui/settings/general.rs`
 - `README.md`, `ARCHITECTURE.md`, `docs/psychology_and_calm_ux.md`
-- `Cargo.toml`, `resources/com.system76.CosmicAppletGitHud.metainfo.xml`
+- `Cargo.toml`, `resources/de.vigilantesystems.cosmic-githud.metainfo.xml`
 
 ## Phases
 
