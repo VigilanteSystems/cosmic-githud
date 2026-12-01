@@ -15,15 +15,15 @@ use crate::ipc::{send_command, IpcCommand};
 use crate::ui::terminate_all_instances;
 
 static TRAY_ICON_16: &[u8] =
-    include_bytes!("../resources/icons/transparent/16x16/com.system76.CosmicAppletGitHud.png");
+    include_bytes!("../resources/icons/transparent/16x16/de.vigilantesystems.cosmic-githud.png");
 static TRAY_ICON_22: &[u8] =
-    include_bytes!("../resources/icons/transparent/22x22/com.system76.CosmicAppletGitHud.png");
+    include_bytes!("../resources/icons/transparent/22x22/de.vigilantesystems.cosmic-githud.png");
 static TRAY_ICON_24: &[u8] =
-    include_bytes!("../resources/icons/transparent/24x24/com.system76.CosmicAppletGitHud.png");
+    include_bytes!("../resources/icons/transparent/24x24/de.vigilantesystems.cosmic-githud.png");
 static TRAY_ICON_32: &[u8] =
-    include_bytes!("../resources/icons/transparent/32x32/com.system76.CosmicAppletGitHud.png");
+    include_bytes!("../resources/icons/transparent/32x32/de.vigilantesystems.cosmic-githud.png");
 static TRAY_ICON_48: &[u8] =
-    include_bytes!("../resources/icons/transparent/48x48/com.system76.CosmicAppletGitHud.png");
+    include_bytes!("../resources/icons/transparent/48x48/de.vigilantesystems.cosmic-githud.png");
 
 fn decode_png_to_ksni_icon(png_bytes: &[u8]) -> Option<ksni::Icon> {
     let img = image::load_from_memory(png_bytes).ok()?.into_rgba8();
@@ -44,7 +44,7 @@ pub struct GitHudTray;
 
 impl ksni::Tray for GitHudTray {
     fn id(&self) -> String {
-        "com.system76.CosmicAppletGitHud".into()
+        "de.vigilantesystems.cosmic-githud".into()
     }
 
     fn icon_name(&self) -> String {

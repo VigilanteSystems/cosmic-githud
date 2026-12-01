@@ -9,17 +9,62 @@ use cosmic::cosmic_config::{self, Config, ConfigGet, ConfigSet};
 
 use crate::model::GitHudConfig;
 
-pub const APP_ID: &str = "com.system76.CosmicAppletGitHud";
+pub const APP_ID: &str = "de.vigilantesystems.cosmic-githud";
+/// Earlier ids. The newest previous id is tried first.
+const LEGACY_APP_IDS: &[&str] = &[
+    "de.vigilantesystems.GitHUD",
+    "com.system76.CosmicAppletGitHud",
+];
 pub const CONFIG_VERSION: u64 = 1;
 pub const DEFAULT_MAX_COMMITS_HUD: usize = 8;
 
-/// Open the COSMIC configuration handle for this applet.
+fn cosmic_config_dir() -> Option<std::path::PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config"))
+        })?;
+    Some(base.join("cosmic"))
+}
+
+/// Copy `v1/` from the old app id when the new id has no config yet.
+fn migrate_legacy_config() {
+    let Some(root) = cosmic_config_dir() else {
+        return;
+    };
+    let new_dir = root.join(APP_ID).join(format!("v{CONFIG_VERSION}"));
+    if new_dir.join("config").exists() {
+        return;
+    }
+    let Some(old_dir) = LEGACY_APP_IDS
+        .iter()
+        .map(|id| root.join(id).join(format!("v{CONFIG_VERSION}")))
+        .find(|dir| dir.join("config").exists())
+    else {
+        return;
+    };
+    if std::fs::create_dir_all(&new_dir).is_err() {
+        return;
+    }
+    if let Ok(entries) = std::fs::read_dir(&old_dir) {
+        for entry in entries.flatten() {
+            let dest = new_dir.join(entry.file_name());
+            if dest.exists() {
+                continue;
+            }
+            let _ = std::fs::copy(entry.path(), dest);
+        }
+    }
+}
+
+/// Open the COSMIC configuration handle for this application.
 pub fn open_config() -> Result<Config, cosmic_config::Error> {
     Config::new(APP_ID, CONFIG_VERSION)
 }
 
-/// Load the applet configuration, applying `max_commits_hud = 8` if newly created.
+/// Load the application configuration, applying `max_commits_hud = 8` if newly created.
 pub fn load_config() -> GitHudConfig {
+    migrate_legacy_config();
     let mut cfg = if let Ok(config) = open_config() {
         config.get::<GitHudConfig>("config").unwrap_or_default()
     } else {
@@ -32,7 +77,7 @@ pub fn load_config() -> GitHudConfig {
     cfg
 }
 
-/// Save the applet configuration.
+/// Save the application configuration.
 pub fn save_config(cfg: &GitHudConfig) -> Result<(), cosmic_config::Error> {
     let handle = open_config()?;
     handle.set("config", cfg)

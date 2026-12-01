@@ -8,8 +8,8 @@ Modify:
 - `src/ui/mod.rs`
 - `src/ui/hud_view.rs`
 - `src/ui/settings/general.rs`
-- `resources/com.system76.CosmicAppletGitHud.desktop`
-- `resources/com.system76.CosmicAppletGitHud.metainfo.xml`
+- `resources/de.vigilantesystems.cosmic-githud.desktop`
+- `resources/de.vigilantesystems.cosmic-githud.metainfo.xml`
 - `scripts/install.sh`
 - `conductor/tracks.md`
 
@@ -20,7 +20,7 @@ Modify:
 - [x] Task: Add `5min`, `15min`, `30min` presets to `TTL_PRESETS` in `src/ui/settings/general.rs` and update preset unit tests. <!-- skills: rust-engineer, test-driven-development -->
 
 ### Phase 2 — Auto-startup Logic & Settings Control
-- [x] Task: Add autostart detection and toggle helper (inspect/write `~/.config/autostart/cosmic-applet-git-hud.desktop`). <!-- skills: rust-engineer -->
+- [x] Task: Add autostart detection and toggle helper (inspect/write `~/.config/autostart/cosmic-githud.desktop`). <!-- skills: rust-engineer -->
 - [x] Task: Add `ToggleAutostart` message in `src/ui/mod.rs` and autostart toggle button in `src/ui/settings/general.rs`. <!-- skills: frontend-ui-engineering -->
 
 ### Phase 3 — HUD Bubble Content Toggle (Repo Name vs Commit Summary)

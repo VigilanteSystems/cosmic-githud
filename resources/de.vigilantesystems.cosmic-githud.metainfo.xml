@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.system76.CosmicAppletGitHud</id>
+  <id>de.vigilantesystems.cosmic-githud</id>
   <name>Cosmic GitHUD</name>
   <summary>Ambient Git activity monitor for COSMIC</summary>
   <metadata_license>CC0-1.0</metadata_license>
@@ -10,24 +10,25 @@
   </developer>
   <description>
     <p>
-      Event-driven Git activity monitor for the COSMIC desktop: a click-through
-      HUD and a panel status item with repository colors, per-repo backdrops,
-      and a configurable display lifetime.
+      Event-driven Git activity monitor for the COSMIC desktop. A background
+      application draws a click-through HUD and a status-area tray icon, with
+      repository colors, per-repo backdrops, and a configurable display lifetime.
     </p>
   </description>
-  <launchable type="desktop-id">com.system76.CosmicAppletGitHud.desktop</launchable>
+  <launchable type="desktop-id">de.vigilantesystems.cosmic-githud.desktop</launchable>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/VigilanteSystems/cosmic-applet-githud/main/images/screenshots/settings.png</image>
+      <image>https://raw.githubusercontent.com/VigilanteSystems/cosmic-githud/main/images/screenshots/settings.png</image>
       <caption>GitHUD settings</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/VigilanteSystems/cosmic-applet-githud/main/images/screenshots/color-picker.png</image>
+      <image>https://raw.githubusercontent.com/VigilanteSystems/cosmic-githud/main/images/screenshots/color-picker.png</image>
       <caption>Color picker for per-repo colors and backdrops</caption>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-01"/>
     <release version="0.1.8" date="2026-11-20"/>
     <release version="0.1.7" date="2026-11-19"/>
     <release version="0.1.6" date="2026-11-16"/>

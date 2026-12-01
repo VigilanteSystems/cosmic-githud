@@ -1,13 +1,13 @@
 # Prepared for the Flathub submission — NOT wired into the repo build.
 # Requires first: app-id rename (see flathub_prep.md), cargo-sources.json from
 # flatpak-cargo-generator for vendored Rust deps, and a pushed release tag.
-app-id: de.vigilantesystems.GitHUD
+app-id: de.vigilantesystems.cosmic-githud
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-command: cosmic-applet-git-hud
+command: cosmic-githud
 
 finish-args:
   - --socket=wayland
@@ -29,13 +29,13 @@ modules:
     build-commands:
       - cargo --offline fetch --manifest-path Cargo.toml
       - cargo --offline build --release
-      - install -Dm755 target/release/cosmic-applet-git-hud /app/bin/cosmic-applet-git-hud
-      - install -Dm644 resources/de.vigilantesystems.GitHUD.desktop /app/share/applications/de.vigilantesystems.GitHUD.desktop
-      - install -Dm644 resources/de.vigilantesystems.GitHUD.metainfo.xml /app/share/metainfo/de.vigilantesystems.GitHUD.metainfo.xml
-      - install -Dm644 resources/icons/hicolor/256x256/apps/de.vigilantesystems.GitHUD.png /app/share/icons/hicolor/256x256/apps/de.vigilantesystems.GitHUD.png
-      - install -Dm644 resources/icons/hicolor/symbolic/apps/de.vigilantesystems.GitHUD-symbolic.png /app/share/icons/hicolor/symbolic/apps/de.vigilantesystems.GitHUD-symbolic.png
+      - install -Dm755 target/release/cosmic-githud /app/bin/cosmic-githud
+      - install -Dm644 resources/de.vigilantesystems.cosmic-githud.desktop /app/share/applications/de.vigilantesystems.cosmic-githud.desktop
+      - install -Dm644 resources/de.vigilantesystems.cosmic-githud.metainfo.xml /app/share/metainfo/de.vigilantesystems.cosmic-githud.metainfo.xml
+      - install -Dm644 resources/icons/hicolor/256x256/apps/de.vigilantesystems.cosmic-githud.png /app/share/icons/hicolor/256x256/apps/de.vigilantesystems.cosmic-githud.png
+      - install -Dm644 resources/icons/hicolor/symbolic/apps/de.vigilantesystems.cosmic-githud-symbolic.png /app/share/icons/hicolor/symbolic/apps/de.vigilantesystems.cosmic-githud-symbolic.png
     sources:
       - type: git
-        url: https://github.com/VigilanteSystems/cosmic-applet-githud.git
-        tag: v0.1.8
+        url: https://github.com/VigilanteSystems/cosmic-githud.git
+        tag: v0.2.0
       # - cargo-sources.json   # generate with flatpak-cargo-generator.py (see flathub_prep.md §4)

@@ -6,7 +6,7 @@ Wants=com.system76.CosmicStatusNotifierWatcher.service
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/cosmic-applet-git-hud --daemon
+ExecStart=%h/.local/bin/cosmic-githud --daemon
 Restart=on-failure
 RestartSec=3
 

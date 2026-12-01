@@ -67,9 +67,3 @@ pub fn view_settings_window(app: &GitHudApp) -> Element<'_, Message> {
         None => base.into(),
     }
 }
-
-/// Render applet popup when triggered from panel tray (content pane only).
-pub fn view_popup(app: &GitHudApp) -> Element<'_, cosmic::Action<Message>> {
-    let scroll = scrollable(settings_pane(app)).height(Length::Shrink);
-    Element::from(app.core.applet.popup_container(scroll)).map(cosmic::Action::App)
-}

@@ -21,15 +21,15 @@ watching AI coding agents work in the background.
 cargo build --release          # or: make install
 ./scripts/install.sh --user    # systemd user service + autostart
 ```
-Config: `~/.config/cosmic/com.system76.CosmicAppletGitHud/v1/config` (RON)
+Config: `~/.config/cosmic/de.vigilantesystems.cosmic-githud/v1/config` (RON)
 
 ## 2. X posts (@vigilantesystems) — lengths verified
 
-a) (260) GitHUD v0.1.8 is out — a COSMIC/Wayland Git activity daemon: tray applet + click-through HUD showing recent commits per repo. New: autostart toggle, per-repo name display, minute-level TTL presets. https://github.com/VigilanteSystems/cosmic-applet-githud [GIF]
+a) (260) GitHUD v0.1.8 is out — a COSMIC/Wayland Git activity daemon: tray applet + click-through HUD showing recent commits per repo. New: autostart toggle, per-repo name display, minute-level TTL presets. https://github.com/VigilanteSystems/cosmic-githud [GIF]
 
 b) (231) Watch your AI coding agents work in the background. GitHUD reads Agent:/Co-authored-by: trailers and shows agent badges on a click-through HUD. v0.1.8: autostart toggle, repo-name display, finer TTL presets. Rust + libcosmic. [GIF]
 
-c) (220) Built on COSMIC, for COSMIC. GitHUD v0.1.8 — SNI tray applet + layer-shell HUD for Git activity, agent-aware, per-repo colors and display lifetime. @System76 https://github.com/VigilanteSystems/cosmic-applet-githud [GIF]
+c) (220) Built on COSMIC, for COSMIC. GitHUD v0.1.8 — SNI tray applet + layer-shell HUD for Git activity, agent-aware, per-repo colors and display lifetime. @System76 https://github.com/VigilanteSystems/cosmic-githud [GIF]
 
 ## 3. YouTube Short (60–90s)
 
@@ -60,7 +60,7 @@ Install:
     cargo build --release
     ./scripts/install.sh --user   # systemd user service + XDG autostart
 
-Repo: https://github.com/VigilanteSystems/cosmic-applet-githud
+Repo: https://github.com/VigilanteSystems/cosmic-githud
 
 ## 4. System76 ping (cosmic-utils Discord / GitHub)
 
@@ -75,7 +75,7 @@ v0.1.8 adds an autostart toggle in settings, per-repo "show repo name" display,
 minute/second TTL presets, and commit-hash-in-version.
 
 Sharing in case it fits any community listing — happy for any feedback.
-Repo: https://github.com/VigilanteSystems/cosmic-applet-githud [screenshot/GIF]
+Repo: https://github.com/VigilanteSystems/cosmic-githud [screenshot/GIF]
 
 ## 5. cosmic-utils PR (cosmic-project-collection → applets.ron)
 
@@ -84,7 +84,7 @@ Entry (paste into `applets.ron`, format verified from the live file):
     (
       name: "GitHUD",
       description: "Ambient Git activity HUD and tray applet for COSMIC — shows recent commits per watched repository, agent-aware (Agent:/Co-authored-by: badges).",
-      repo: "https://github.com/VigilanteSystems/cosmic-applet-githud",
+      repo: "https://github.com/VigilanteSystems/cosmic-githud",
       image: "https://raw.githubusercontent.com/VigilanteSystems/cosmic-applet-githud/main/images/screenshots/settings.png"
     ),
 ```
@@ -107,5 +107,5 @@ S/M/L bubble sizes, autostart toggle. Rust + libcosmic + gix, GPL-3.0.
 
 Install: `./scripts/install.sh --user` (binary + systemd user service + autostart)
 or `make install`. Repo + screenshots:
-https://github.com/VigilanteSystems/cosmic-applet-githud — feedback welcome.
+https://github.com/VigilanteSystems/cosmic-githud — feedback welcome.
 

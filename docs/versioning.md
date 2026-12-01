@@ -24,7 +24,7 @@ GitHUD follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html):
 2. `release-plz update` bumps `Cargo.toml`, updates `CHANGELOG.md`, and opens a
    release PR (see `release-plz.toml`, `git_only = true`).
 3. Merge the release PR → `release-plz release` creates the `v<version>` tag.
-4. Update `resources/com.system76.CosmicAppletGitHud.metainfo.xml` `<releases>`
+4. Update `resources/de.vigilantesystems.cosmic-githud.metainfo.xml` `<releases>`
    to match the tag (Flatpak/AppStream reads this).
 5. Tag locally when releasing by hand:
    ```sh

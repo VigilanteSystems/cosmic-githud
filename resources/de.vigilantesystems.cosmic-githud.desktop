@@ -2,10 +2,10 @@
 Name=Cosmic GitHUD
 GenericName=Git Activity Monitor
 Comment=Ambient Git activity monitor for COSMIC Desktop HUD and Status Area
-Exec=cosmic-applet-git-hud
-Icon=com.system76.CosmicAppletGitHud
+Exec=cosmic-githud
+Icon=de.vigilantesystems.cosmic-githud
 Terminal=false
 Type=Application
 StartupNotify=false
-Categories=Utility;Development;
+Categories=COSMIC;Utility;Development;
 Keywords=git;hud;activity;commits;cosmic;status;

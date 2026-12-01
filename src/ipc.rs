@@ -1,6 +1,6 @@
 //! Unix domain socket IPC for single-instance enforcement and remote control.
 //!
-//! Ensures only one instance of `cosmic-applet-git-hud` runs per user session.
+//! Ensures only one instance of `cosmic-githud` runs per user session.
 //! Secondary launches forward commands (show settings, toggle HUD, quit) to the
 //! running daemon and exit immediately.
 
@@ -53,9 +53,9 @@ impl std::str::FromStr for IpcCommand {
 #[must_use]
 pub fn socket_path() -> PathBuf {
     if let Ok(runtime_dir) = std::env::var("XDG_RUNTIME_DIR") {
-        PathBuf::from(runtime_dir).join("cosmic-applet-git-hud.sock")
+        PathBuf::from(runtime_dir).join("cosmic-githud.sock")
     } else {
-        std::env::temp_dir().join("cosmic-applet-git-hud.sock")
+        std::env::temp_dir().join("cosmic-githud.sock")
     }
 }
 
@@ -148,9 +148,9 @@ pub fn cleanup_socket() {
 #[must_use]
 pub fn settings_socket_path() -> PathBuf {
     if let Ok(runtime_dir) = std::env::var("XDG_RUNTIME_DIR") {
-        PathBuf::from(runtime_dir).join("cosmic-applet-git-hud-settings.sock")
+        PathBuf::from(runtime_dir).join("cosmic-githud-settings.sock")
     } else {
-        std::env::temp_dir().join("cosmic-applet-git-hud-settings.sock")
+        std::env::temp_dir().join("cosmic-githud-settings.sock")
     }
 }
 

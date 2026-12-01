@@ -162,11 +162,10 @@ pub fn check_uncommitted_changes(repo: &gix::Repository) -> Result<bool, ParserE
         Err(_) => return Ok(false),
     };
 
-    let mut buf = Vec::new();
     for entry in index.entries() {
         let path = entry.path(&index);
         let path_ref = gix::path::from_bstr(path);
-        match head_tree.lookup_entry_by_path(&path_ref, &mut buf) {
+        match head_tree.lookup_entry_by_path(&path_ref) {
             Ok(Some(tree_entry)) => {
                 if tree_entry.oid() != entry.id.as_ref() {
                     return Ok(true);
